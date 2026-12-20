@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="POUR" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>POUR · 원두 관리 &amp; 브루잉 푸어 저울</title>
+  <title>POUR — Specialty Coffee Scale</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -163,6 +163,18 @@
     .hud-shadow {
       text-shadow: none;
     }
+    /* Disable accidental long-press text selection & iOS callout menu (keep inputs editable) */
+    html, body {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, textarea, select, [contenteditable="true"] {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
   </style>
   <style id="customFontStyleTag"></style>
 </head>
@@ -244,7 +256,7 @@
               <span id="prevStepHoldFill" class="absolute inset-y-0 left-0 w-0 bg-ink/15 pointer-events-none"></span>
               <i id="prevStepChevron" data-lucide="chevron-left" class="relative z-10 w-3.5 h-3.5 text-muted hidden"></i>
               <span id="brewPartDot" class="relative z-10 w-2.5 h-2.5 rounded-full bg-amberbrew shrink-0"></span>
-              <span id="brewPartLabel" class="relative z-10 text-sm sm:text-base font-bold text-ink tracking-tight">뜸</span>
+              <span id="brewPartLabel" class="relative z-10 text-sm sm:text-base font-bold text-ink tracking-tight">Blooming</span>
               <span id="brewPartRange" class="relative z-10 text-xs sm:text-sm font-mono tabular text-amberbrew font-semibold">0 → 50g</span>
             </button>
             <div id="brewPartDots" class="w-full flex items-center gap-2 px-0"></div>
@@ -434,19 +446,20 @@
         <!-- Folder Chips -->
         <div id="recipeFoldersStrip" class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
 
-        <!-- Compact Filter Bar (드리퍼 / 그람수 / 핫·아이스) -->
+        <!-- Compact Filter Bar (드리퍼 / 그람수 / 핫·아이스) - Folder-Style Picker Buttons -->
         <div class="rounded-2xl bg-surface border border-borderline p-2.5 grid grid-cols-3 gap-2">
-          <select id="filterDripper" onchange="onRecipeFilterChange()" aria-label="드리퍼 필터" class="h-10 rounded-xl bg-bg border border-borderline px-2 text-xs font-semibold text-ink outline-none">
-            <option value="all">드리퍼 전체</option>
-          </select>
-          <select id="filterDose" onchange="onRecipeFilterChange()" aria-label="원두 그람수 필터" class="h-10 rounded-xl bg-bg border border-borderline px-2 text-xs font-semibold text-ink tabular outline-none">
-            <option value="all">그람수 전체</option>
-          </select>
-          <select id="filterTempType" onchange="onRecipeFilterChange()" aria-label="핫 아이스 필터" class="h-10 rounded-xl bg-bg border border-borderline px-2 text-xs font-semibold text-ink outline-none">
-            <option value="all">핫/아이스 전체</option>
-            <option value="hot">핫 (HOT)</option>
-            <option value="ice">아이스 (ICE)</option>
-          </select>
+          <button type="button" id="filterDripperBtn" onclick="openRecipeFilterPicker('dripper')" class="h-10 rounded-xl bg-bg border border-borderline px-2.5 text-xs font-semibold text-ink flex items-center justify-between gap-1 hover:border-ink/40 active:scale-[0.98] transition text-left min-w-0">
+            <span id="filterDripperText" class="truncate">드리퍼 전체</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-muted shrink-0"></i>
+          </button>
+          <button type="button" id="filterDoseBtn" onclick="openRecipeFilterPicker('dose')" class="h-10 rounded-xl bg-bg border border-borderline px-2.5 text-xs font-semibold text-ink tabular flex items-center justify-between gap-1 hover:border-ink/40 active:scale-[0.98] transition text-left min-w-0">
+            <span id="filterDoseText" class="truncate">그람수 전체</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-muted shrink-0"></i>
+          </button>
+          <button type="button" id="filterTempTypeBtn" onclick="openRecipeFilterPicker('tempType')" class="h-10 rounded-xl bg-bg border border-borderline px-2.5 text-xs font-semibold text-ink flex items-center justify-between gap-1 hover:border-ink/40 active:scale-[0.98] transition text-left min-w-0">
+            <span id="filterTempTypeText" class="truncate">핫/아이스 전체</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-muted shrink-0"></i>
+          </button>
         </div>
 
         <div id="recipesList" class="space-y-3"></div>
@@ -697,8 +710,8 @@
   <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-elevated border border-borderline text-xs font-semibold text-ink shadow-2xl hidden whitespace-nowrap"></div>
 
   <!-- ================= MODAL: RECIPE EDITOR ================= -->
-  <div id="recipeModal" class="fixed inset-0 z-50 bg-[#20201E]/50 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-surface border border-borderline p-5 space-y-4">
+  <div id="recipeModal" class="fixed inset-0 z-50 bg-[#20201E]/50 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain">
+    <div class="w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain touch-pan-y rounded-t-3xl sm:rounded-3xl bg-surface border border-borderline p-5 space-y-4" style="-webkit-overflow-scrolling: touch;">
       <div class="flex items-center justify-between">
         <h3 id="recipeModalTitle" class="text-base font-bold text-ink">새 레시피 만들기</h3>
         <button type="button" onclick="closeModal('recipeModal')" class="w-10 h-10 rounded-xl bg-elevated flex items-center justify-center text-muted hover:text-ink">
@@ -711,92 +724,142 @@
           <label class="text-xs text-muted block mb-1">레시피 이름</label>
           <input id="recName" required class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink focus:border-amberbrew outline-none" placeholder="예: 에티오피아 핫 V60" />
         </div>
+        <!-- Quick Essentials: HOT/ICE toggle + Temp + Dose + Total Water -->
         <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="text-xs text-muted block mb-1">폴더 분류</label>
-            <select id="recFolderId" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink focus:border-amberbrew outline-none"></select>
-          </div>
-          <div>
-            <label class="text-xs text-muted block mb-1">온도 타입</label>
-            <select id="recTempType" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink focus:border-amberbrew outline-none">
-              <option value="hot">핫 (HOT)</option>
-              <option value="ice">아이스 (ICE)</option>
-            </select>
-          </div>
+          <button type="button" id="recQuickHotBtn" onclick="setQuickTempType('hot')" class="h-11 rounded-2xl border border-borderline bg-bg text-sm font-extrabold text-ink flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+            <span>핫 (HOT)</span>
+          </button>
+          <button type="button" id="recQuickIceBtn" onclick="setQuickTempType('ice')" class="h-11 rounded-2xl border border-borderline bg-bg text-sm font-extrabold text-ink flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+            <span>아이스 (ICE)</span>
+          </button>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="text-xs text-muted block mb-1">드리퍼</label>
-            <input id="recDripper" type="hidden" value="V60 01" />
-            <button type="button" id="recDripperDisplayBtn" onclick="openGearPicker('dripper')" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink flex items-center justify-between gap-2 hover:border-ink/40 active:scale-[0.99] transition text-left">
-              <span id="recDripperDisplayText" class="truncate font-medium">V60 01</span>
-              <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0"></i>
-            </button>
-          </div>
-          <div>
-            <label class="text-xs text-muted block mb-1">그라인더 &amp; 분쇄도</label>
-            <input id="recGrind" type="hidden" value="C40 · 22클릭" />
-            <button type="button" id="recGrindDisplayBtn" onclick="openGearPicker('grinder')" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink flex items-center justify-between gap-2 hover:border-ink/40 active:scale-[0.99] transition text-left">
-              <span id="recGrindDisplayText" class="truncate font-medium">C40 · 22클릭</span>
-              <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0"></i>
-            </button>
-          </div>
-        </div>
-        <!-- Interactive Kettle-Style Water Temperature Dial -->
-        <div class="rounded-2xl bg-bg border border-borderline p-3 space-y-2 select-none max-w-[300px] mx-auto w-full">
-          <div class="flex items-center justify-between">
-            <label class="text-xs text-muted font-semibold">물 온도 다이얼 (°C)</label>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="nudgeTempDial(-1)" class="w-8 h-8 rounded-lg bg-elevated border border-borderline text-ink font-bold text-sm flex items-center justify-center active:scale-[0.95] transition">-</button>
-              <span id="recTempDisplay" class="font-sans tabular text-xl font-extrabold text-ink min-w-[56px] text-center">93°C</span>
-              <button type="button" onclick="nudgeTempDial(1)" class="w-8 h-8 rounded-lg bg-elevated border border-borderline text-ink font-bold text-sm flex items-center justify-center active:scale-[0.95] transition">+</button>
+        <select id="recTempType" class="hidden">
+          <option value="hot">핫 (HOT)</option>
+          <option value="ice">아이스 (ICE)</option>
+        </select>
+
+        <!-- Compact Water Temperature Control (40°C ~ 100°C, dial expands on tap) -->
+        <div class="rounded-2xl bg-bg border border-borderline p-3 space-y-2 select-none w-full">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs text-muted font-semibold shrink-0">물 온도</label>
+            <input id="recTemp" type="hidden" value="93" />
+            <div class="flex items-center justify-center gap-1.5">
+              <button type="button" onclick="nudgeTempDial(-5)" class="w-9 h-10 rounded-xl bg-elevated/70 border border-borderline/80 text-muted text-[11px] font-mono font-bold flex items-center justify-center hover:text-ink active:scale-[0.94] transition">-5</button>
+              <button type="button" onclick="nudgeTempDial(-1)" class="w-10 h-10 rounded-xl bg-elevated border border-borderline text-ink font-bold text-base flex items-center justify-center active:scale-[0.95] transition">-</button>
+              <button type="button" id="recTempDisplayBtn" onclick="toggleTempDial()" class="min-w-[88px] px-2.5 py-1 rounded-2xl bg-surface/80 border border-borderline/80 hover:border-ink/40 active:scale-[0.97] transition flex flex-col items-center justify-center" title="눌러서 다이얼 열기">
+                <span id="recTempDisplay" class="font-sans tabular text-xl font-extrabold text-ink leading-tight">93°C</span>
+                <span id="recTempHint" class="text-[9px] font-semibold text-muted/75 leading-none">눌러서 다이얼 ▾</span>
+              </button>
+              <button type="button" onclick="nudgeTempDial(1)" class="w-10 h-10 rounded-xl bg-elevated border border-borderline text-ink font-bold text-base flex items-center justify-center active:scale-[0.95] transition">+</button>
+              <button type="button" onclick="nudgeTempDial(5)" class="w-9 h-10 rounded-xl bg-elevated/70 border border-borderline/80 text-muted text-[11px] font-mono font-bold flex items-center justify-center hover:text-ink active:scale-[0.94] transition">+5</button>
             </div>
           </div>
-          <input id="recTemp" type="hidden" value="93" />
-          <div id="tempDialTrack"
-            onpointerdown="startTempDialDrag(event)"
-            onpointermove="moveTempDialDrag(event)"
-            onpointerup="endTempDialDrag(event)"
-            onpointercancel="endTempDialDrag(event)"
-            onwheel="wheelTempDial(event)"
-            class="relative h-12 w-full rounded-xl bg-surface/80 border border-borderline/80 overflow-hidden cursor-grab active:cursor-grabbing touch-none">
-            <!-- Center fixed needle -->
-            <div class="pointer-events-none absolute left-1/2 top-0 bottom-0 -translate-x-1/2 w-[2px] bg-[#C95D3A] z-20">
-              <div class="absolute -top-0.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[#C95D3A]"></div>
+          <div id="tempDialOuter" class="grid transition-[grid-template-rows,opacity,transform] duration-300 ease-out" style="grid-template-rows: 0fr; opacity: 0; transform: translateY(-6px); pointer-events: none;">
+            <div class="overflow-hidden space-y-1.5 pt-1">
+              <div id="tempDialTrack"
+                onpointerdown="startTempDialDrag(event)"
+                onpointermove="moveTempDialDrag(event)"
+                onpointerup="endTempDialDrag(event)"
+                onpointercancel="endTempDialDrag(event)"
+                onwheel="wheelTempDial(event)"
+                class="relative h-12 w-full rounded-xl bg-surface/80 border border-borderline/80 overflow-hidden cursor-grab active:cursor-grabbing touch-none">
+                <div class="pointer-events-none absolute left-1/2 top-0 bottom-0 -translate-x-1/2 w-[2px] bg-[#C95D3A] z-20">
+                  <div class="absolute -top-0.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[#C95D3A]"></div>
+                </div>
+                <div class="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-surface to-transparent z-10"></div>
+                <div class="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-surface to-transparent z-10"></div>
+                <div id="tempDialRuler" class="absolute inset-y-0 left-1/2 flex items-end pointer-events-none will-change-transform"></div>
+              </div>
+              <div class="flex items-center justify-between text-[10px] font-mono text-muted/75 px-0.5">
+                <span>40°C</span>
+                <span>좌우로 드래그해서 조절</span>
+                <span>100°C</span>
+              </div>
             </div>
-            <!-- Edge fade -->
-            <div class="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-surface to-transparent z-10"></div>
-            <div class="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-surface to-transparent z-10"></div>
-            <!-- Moving ruler ticks -->
-            <div id="tempDialRuler" class="absolute inset-y-0 left-1/2 flex items-end pointer-events-none will-change-transform"></div>
-          </div>
-          <div class="flex items-center justify-between text-[10px] font-mono text-muted/75 px-0.5">
-            <span>70°C</span>
-            <span>좌우로 드래그해서 조절</span>
-            <span>100°C</span>
-          </div>
-        </div>
-        <div class="grid grid-cols-3 gap-2">
-          <div>
-            <label class="text-xs text-muted block mb-1">투입량 (g)</label>
-            <input id="recDose" type="number" step="0.1" value="17" required class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink tabular focus:border-amberbrew outline-none" />
-          </div>
-          <div>
-            <label class="text-xs text-muted block mb-1">바이패스 (g)</label>
-            <input id="recBypass" type="number" step="1" value="0" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink tabular focus:border-amberbrew outline-none" />
-          </div>
-          <div>
-            <label class="text-xs text-muted block mb-1">목표 TDS (%)</label>
-            <input id="recTargetTds" type="number" step="0.01" value="1.38" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink tabular focus:border-amberbrew outline-none" />
           </div>
         </div>
 
-        <div class="space-y-2 pt-1">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-semibold text-ink">분할 푸어 단계 (시작 초 · 목표 누적g)</label>
-            <button type="button" onclick="addRecipeStepRow()" class="text-xs font-bold text-amberbrew px-2 py-1">+ 단계 추가</button>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-muted block mb-1 text-center">원두 투입량</label>
+            <input id="recDose" type="hidden" value="17" />
+            <button type="button" onclick="openParamPicker('dose')" class="w-full py-2.5 px-2 rounded-2xl bg-bg border border-borderline hover:border-ink/40 active:scale-[0.97] transition flex flex-col items-center justify-center">
+              <span id="recDoseDisplay" class="font-sans tabular text-xl font-extrabold text-ink leading-tight">17.0<span class="text-[11px] font-bold text-muted ml-0.5">g</span></span>
+              <span class="text-[9px] font-semibold text-muted/75 mt-0.5 leading-none">눌러서 스크롤 ▾</span>
+            </button>
           </div>
-          <div id="recipeStepsEditor" class="space-y-2"></div>
+          <div>
+            <label class="text-xs text-muted block mb-1 text-center">총 추출량</label>
+            <input id="recQuickTotalWater" type="hidden" value="250" />
+            <button type="button" onclick="openParamPicker('quickTotal')" class="w-full py-2.5 px-2 rounded-2xl bg-bg border border-borderline hover:border-ink/40 active:scale-[0.97] transition flex flex-col items-center justify-center">
+              <span id="recQuickTotalDisplay" class="font-sans tabular text-xl font-extrabold text-ink leading-tight">250<span class="text-[11px] font-bold text-muted ml-0.5">g</span></span>
+              <span class="text-[9px] font-semibold text-muted/75 mt-0.5 leading-none">눌러서 스크롤 ▾</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Expandable Advanced Section Toggle -->
+        <button type="button" id="recAdvToggleBtn" onclick="toggleRecipeAdvanced()" class="w-full h-11 rounded-2xl bg-elevated/80 border border-borderline text-xs font-extrabold text-ink flex items-center justify-center gap-1.5 hover:border-ink/40 active:scale-[0.99] transition">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-muted"></i>
+          <span id="recAdvToggleText">상세 설정 펼치기 (드리퍼 · 그라인더 · 분할 푸어)</span>
+          <i data-lucide="chevron-down" id="recAdvChevron" class="w-4 h-4 text-muted transition-transform duration-250"></i>
+        </button>
+
+        <div id="recAdvancedWrap" class="hidden space-y-3 pt-1 border-t border-borderline/60">
+          <div class="grid grid-cols-1 gap-2">
+            <div>
+              <label class="text-xs text-muted block mb-1">폴더 분류</label>
+              <input id="recFolderId" type="hidden" value="" />
+              <button type="button" id="recFolderDisplayBtn" onclick="openGearPicker('folder')" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink flex items-center justify-between gap-2 hover:border-ink/40 active:scale-[0.99] transition text-left">
+                <span id="recFolderDisplayText" class="truncate font-medium">미분류</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0"></i>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs text-muted block mb-1">드리퍼</label>
+              <input id="recDripper" type="hidden" value="V60 01" />
+              <button type="button" id="recDripperDisplayBtn" onclick="openGearPicker('dripper')" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink flex items-center justify-between gap-2 hover:border-ink/40 active:scale-[0.99] transition text-left">
+                <span id="recDripperDisplayText" class="truncate font-medium">V60 01</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0"></i>
+              </button>
+            </div>
+            <div>
+              <label class="text-xs text-muted block mb-1">그라인더 &amp; 분쇄도</label>
+              <input id="recGrind" type="hidden" value="C40 · 22클릭" />
+              <button type="button" id="recGrindDisplayBtn" onclick="openGearPicker('grinder')" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink flex items-center justify-between gap-2 hover:border-ink/40 active:scale-[0.99] transition text-left">
+                <span id="recGrindDisplayText" class="truncate font-medium">C40 · 22클릭</span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0"></i>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs text-muted block mb-1 text-center">바이패스 / 얼음</label>
+              <input id="recBypass" type="hidden" value="0" />
+              <button type="button" onclick="openParamPicker('bypass')" class="w-full py-2 px-2 rounded-2xl bg-bg border border-borderline hover:border-ink/40 active:scale-[0.97] transition flex flex-col items-center justify-center">
+                <span id="recBypassDisplay" class="font-sans tabular text-lg font-extrabold text-ink leading-tight">0<span class="text-[11px] font-bold text-muted ml-0.5">g</span></span>
+                <span class="text-[9px] font-semibold text-muted/75 mt-0.5 leading-none">눌러서 스크롤 ▾</span>
+              </button>
+            </div>
+            <div>
+              <label class="text-xs text-muted block mb-1 text-center">목표 TDS</label>
+              <input id="recTargetTds" type="hidden" value="1.38" />
+              <button type="button" onclick="openParamPicker('tds')" class="w-full py-2 px-2 rounded-2xl bg-bg border border-borderline hover:border-ink/40 active:scale-[0.97] transition flex flex-col items-center justify-center">
+                <span id="recTargetTdsDisplay" class="font-sans tabular text-lg font-extrabold text-ink leading-tight">1.38<span class="text-[11px] font-bold text-muted ml-0.5">%</span></span>
+                <span class="text-[9px] font-semibold text-muted/75 mt-0.5 leading-none">눌러서 스크롤 ▾</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-extrabold text-ink">분할 푸어 단계 <span class="text-[11px] font-normal text-muted ml-1">(분:초 · 누적g)</span></label>
+              <button type="button" onclick="triggerHaptic(12); playTick(true); addRecipeStepRow()" class="h-8 px-3 rounded-xl bg-elevated border border-borderline text-xs font-extrabold text-ink hover:border-ink/40 active:scale-[0.96] transition">+ 단계 추가</button>
+            </div>
+            <div id="recipeStepsEditor" class="space-y-2.5"></div>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2 mt-2">
@@ -824,47 +887,87 @@
       <form id="beanForm" onsubmit="saveBean(event)" class="space-y-3">
         <input type="hidden" id="beanId" />
         <div class="grid grid-cols-2 gap-2">
-          <div>
+          <div class="min-w-0">
             <label class="text-xs text-muted block mb-1">원두명</label>
             <input id="beanName" required class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink focus:border-amberbrew outline-none" />
           </div>
-          <div>
+          <div class="min-w-0">
             <label class="text-xs text-muted block mb-1">로스터리</label>
             <input id="beanRoastery" required class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink focus:border-amberbrew outline-none" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="text-xs text-muted block mb-1">원산지 / 품종</label>
-            <input id="beanOrigin" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink focus:border-amberbrew outline-none" placeholder="에티오피아 / 헤이룸" />
+          <div class="min-w-0">
+            <label class="text-xs text-muted block mb-1">원산지</label>
+            <input id="beanOriginOnly" type="hidden" value="" />
+            <button type="button" onclick="openBeanAttrPicker('origin')" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink flex items-center justify-between gap-2 hover:border-ink/40 active:scale-[0.99] transition text-left">
+              <span id="beanOriginOnlyText" class="truncate font-medium">선택하세요</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0"></i>
+            </button>
           </div>
-          <div>
-            <label class="text-xs text-muted block mb-1">가공법</label>
-            <input id="beanProcess" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink focus:border-amberbrew outline-none" placeholder="워시드" />
+          <div class="min-w-0">
+            <label class="text-xs text-muted block mb-1">품종</label>
+            <input id="beanVarietyOnly" type="hidden" value="" />
+            <button type="button" onclick="openBeanAttrPicker('variety')" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink flex items-center justify-between gap-2 hover:border-ink/40 active:scale-[0.99] transition text-left">
+              <span id="beanVarietyOnlyText" class="truncate font-medium">선택하세요</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0"></i>
+            </button>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="text-xs text-muted block mb-1">로스팅일</label>
-            <input id="beanRoastDate" type="date" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink focus:border-amberbrew outline-none" />
+          <div class="min-w-0">
+            <label class="text-xs text-muted block mb-1 text-center">로스팅일</label>
+            <input id="beanRoastDate" type="hidden" value="" />
+            <button type="button" onclick="openDateScrollPicker('roast')" class="w-full py-2 px-2 rounded-2xl bg-bg border border-borderline hover:border-ink/40 active:scale-[0.97] transition flex flex-col items-center justify-center">
+              <span id="beanRoastDateText" class="font-sans tabular text-sm font-extrabold text-ink leading-tight truncate max-w-full">날짜 선택</span>
+              <span class="text-[9px] font-semibold text-muted/75 mt-0.5 leading-none">눌러서 스크롤 ▾</span>
+            </button>
           </div>
-          <div>
-            <label class="text-xs text-muted block mb-1">테이스팅 노트 (쉼표 구분)</label>
-            <input id="beanNotes" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink focus:border-amberbrew outline-none" placeholder="자스민, 복숭아, 베르가못" />
+          <div class="min-w-0">
+            <label class="text-xs text-muted block mb-1 text-center">패키징 일자</label>
+            <input id="beanPackageDate" type="hidden" value="" />
+            <button type="button" onclick="openDateScrollPicker('package')" class="w-full py-2 px-2 rounded-2xl bg-bg border border-borderline hover:border-ink/40 active:scale-[0.97] transition flex flex-col items-center justify-center">
+              <span id="beanPackageDateText" class="font-sans tabular text-sm font-extrabold text-muted leading-tight truncate max-w-full">선택 안함</span>
+              <span class="text-[9px] font-semibold text-muted/75 mt-0.5 leading-none">눌러서 스크롤 ▾</span>
+            </button>
           </div>
         </div>
+        <div class="min-w-0">
+          <label class="text-xs text-muted block mb-1">가공법</label>
+          <input id="beanProcess" type="hidden" value="" />
+          <button type="button" onclick="openBeanAttrPicker('process')" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink flex items-center justify-between gap-2 hover:border-ink/40 active:scale-[0.99] transition text-left">
+            <span id="beanProcessText" class="truncate font-medium">선택하세요</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0"></i>
+          </button>
+        </div>
+        <div class="min-w-0">
+          <label class="text-xs text-muted block mb-1">테이스팅 노트</label>
+          <input id="beanNotes" type="hidden" value="" />
+          <button type="button" onclick="openBeanAttrPicker('notes')" class="w-full min-h-[44px] py-2 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink flex items-center justify-between gap-2 hover:border-ink/40 active:scale-[0.99] transition text-left">
+            <span id="beanNotesText" class="truncate font-medium">노트를 선택하세요</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0"></i>
+          </button>
+        </div>
         <div class="grid grid-cols-3 gap-2">
-          <div>
-            <label class="text-xs text-muted block mb-1">냉동 17g 핫 (팩)</label>
-            <input id="beanPacksHot" type="number" min="0" value="4" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink tabular focus:border-amberbrew outline-none" />
+          <div class="min-w-0">
+            <label class="text-xs text-muted block mb-1 text-center truncate">냉동 17g 핫</label>
+            <input id="beanPacksHot" type="hidden" value="4" />
+            <button type="button" onclick="openParamPicker('packsHot')" class="w-full py-2 px-1.5 rounded-2xl bg-bg border border-borderline hover:border-ink/40 active:scale-[0.97] transition flex flex-col items-center justify-center">
+              <span id="beanPacksHotDisplay" class="font-sans tabular text-lg font-extrabold text-ink leading-tight">4<span class="text-[11px] font-bold text-muted ml-0.5">팩</span></span>
+              <span class="text-[9px] font-semibold text-muted/75 mt-0.5 leading-none">눌러서 스크롤 ▾</span>
+            </button>
           </div>
-          <div>
-            <label class="text-xs text-muted block mb-1">냉동 20g 아이스</label>
-            <input id="beanPacksIce" type="number" min="0" value="2" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink tabular focus:border-amberbrew outline-none" />
+          <div class="min-w-0">
+            <label class="text-xs text-muted block mb-1 text-center truncate">냉동 20g 아이스</label>
+            <input id="beanPacksIce" type="hidden" value="2" />
+            <button type="button" onclick="openParamPicker('packsIce')" class="w-full py-2 px-1.5 rounded-2xl bg-bg border border-borderline hover:border-ink/40 active:scale-[0.97] transition flex flex-col items-center justify-center">
+              <span id="beanPacksIceDisplay" class="font-sans tabular text-lg font-extrabold text-ink leading-tight">2<span class="text-[11px] font-bold text-muted ml-0.5">팩</span></span>
+              <span class="text-[9px] font-semibold text-muted/75 mt-0.5 leading-none">눌러서 스크롤 ▾</span>
+            </button>
           </div>
-          <div>
-            <label class="text-xs text-muted block mb-1">린싱 메모</label>
-            <input id="beanRinseNote" value="린싱 1g 포함" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-xs text-ink focus:border-amberbrew outline-none" />
+          <div class="min-w-0">
+            <label class="text-xs text-muted block mb-1 text-center truncate">린싱 메모</label>
+            <input id="beanRinseNote" value="린싱 1g 포함" class="w-full h-[54px] rounded-2xl bg-bg border border-borderline px-2.5 text-xs text-ink text-center focus:border-amberbrew outline-none" />
           </div>
         </div>
         <button type="submit" class="w-full touch-btn rounded-2xl bg-ink text-[color:var(--c-btn-ink)] font-bold text-sm mt-2">
@@ -1216,16 +1319,16 @@
               <div class="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 h-9 rounded-xl bg-elevated/70 border border-borderline/80 z-0"></div>
               <div class="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-surface to-transparent z-10"></div>
               <div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-surface to-transparent z-10"></div>
-              <div id="gearPickerWheelList" onscroll="handleGrindWheelScroll(this)" class="relative z-10 h-full overflow-y-auto snap-y snap-mandatory py-[72px]" style="scrollbar-width: none;"></div>
+              <div id="gearPickerWheelList" onscroll="handleGrindWheelScroll(this)" class="relative z-10 h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-mandatory py-[72px]" style="scrollbar-width: none;"></div>
               <div id="gearPickerDualWheelWrap" class="hidden relative z-10 h-full w-full items-center justify-center px-6">
                 <div class="flex-1 h-full relative">
                   <div class="pointer-events-none absolute top-2 inset-x-0 text-center text-[9px] font-bold text-muted/80 z-20" id="dualWheelIntLabel">정수</div>
-                  <div id="gearPickerWheelIntList" onscroll="handleDualWheelScroll('int', this)" class="h-full overflow-y-auto snap-y snap-mandatory py-[72px]" style="scrollbar-width: none;"></div>
+                  <div id="gearPickerWheelIntList" onscroll="handleDualWheelScroll('int', this)" class="h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-mandatory py-[72px]" style="scrollbar-width: none;"></div>
                 </div>
                 <span class="font-sans text-2xl font-extrabold text-ink/70 px-1 shrink-0">.</span>
                 <div class="flex-1 h-full relative">
                   <div class="pointer-events-none absolute top-2 inset-x-0 text-center text-[9px] font-bold text-muted/80 z-20" id="dualWheelDecLabel">소수점</div>
-                  <div id="gearPickerWheelDecList" onscroll="handleDualWheelScroll('dec', this)" class="h-full overflow-y-auto snap-y snap-mandatory py-[72px]" style="scrollbar-width: none;"></div>
+                  <div id="gearPickerWheelDecList" onscroll="handleDualWheelScroll('dec', this)" class="h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-mandatory py-[72px]" style="scrollbar-width: none;"></div>
                 </div>
               </div>
             </div>
@@ -1234,11 +1337,166 @@
         <button type="button" onclick="confirmPickerGrinder()" class="w-full h-11 rounded-2xl bg-ink text-[color:var(--c-btn-ink)] text-sm font-extrabold active:scale-[0.98] transition">선택 완료</button>
       </div>
 
-      <!-- Custom direct input fallback -->
+      <!-- Live search bar (with optional direct apply for custom dripper/grinder) -->
       <div class="shrink-0 flex items-center gap-1.5 pt-2 border-t border-borderline/60">
-        <input id="gearPickerCustomInput" type="text" class="flex-1 h-10 rounded-xl bg-bg border border-borderline px-3 text-xs text-ink outline-none focus:border-ink/50" placeholder="목록에 없으면 직접 입력" />
-        <button type="button" onclick="applyGearPickerCustom()" class="h-10 px-3.5 rounded-xl bg-ink text-[color:var(--c-btn-ink)] text-xs font-bold shrink-0">적용</button>
+        <div class="relative flex-1 min-w-0">
+          <i data-lucide="search" class="pointer-events-none w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="gearPickerCustomInput" type="text" oninput="handleGearPickerSearchInput()" class="w-full h-10 rounded-xl bg-bg border border-borderline pl-8 pr-8 text-xs text-ink outline-none focus:border-ink/50" placeholder="검색..." />
+          <button type="button" id="gearPickerSearchClearBtn" onclick="clearGearPickerSearch()" class="hidden w-7 h-7 rounded-lg text-muted hover:text-ink items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <button type="button" id="gearPickerCustomApplyBtn" onclick="applyGearPickerCustom()" class="h-10 px-3 rounded-xl bg-elevated border border-borderline text-ink text-xs font-bold shrink-0 hover:border-ink/40">직접 적용</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: PARAM SCROLL PICKER (DOSE / BYPASS / TDS) ================= -->
+  <div id="paramPickerModal" class="fixed inset-0 z-[72] bg-[#20201E]/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeModal('paramPickerModal')">
+    <div class="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-surface border border-borderline p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="paramPickerTitle" class="text-sm font-extrabold text-ink truncate">투입량 설정</h3>
+          <p id="paramPickerSubtitle" class="text-[11px] text-muted truncate">버튼 또는 스크롤로 선택하세요</p>
+        </div>
+        <button type="button" onclick="triggerHaptic(10); playTick(false); closeModal('paramPickerModal')" class="w-9 h-9 rounded-xl bg-elevated flex items-center justify-center text-muted hover:text-ink shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="rounded-2xl bg-bg border border-borderline p-4 space-y-3 text-center">
+        <div class="flex items-center justify-center gap-1.5 py-1">
+          <button type="button" id="paramJumpMinusBtn" onclick="nudgeParamPicker(-1, true)" class="w-11 h-11 rounded-xl bg-elevated/70 border border-borderline/80 text-muted text-[11px] font-mono font-bold flex items-center justify-center hover:text-ink active:scale-[0.94] transition">-5</button>
+          <button type="button" onclick="nudgeParamPicker(-1, false)" class="w-11 h-12 rounded-2xl bg-elevated border border-borderline text-ink text-xl font-bold flex items-center justify-center active:scale-[0.95] transition">-</button>
+          <div class="min-w-[100px] px-2.5 py-1.5 rounded-2xl bg-surface/80 border border-borderline/80 flex flex-col items-center justify-center">
+            <span class="flex items-baseline justify-center">
+              <span id="paramPickerValText" class="font-sans tabular text-3xl font-extrabold text-ink leading-none">17.0</span>
+              <span id="paramPickerUnitText" class="text-xs font-bold text-muted ml-1">g</span>
+            </span>
+            <span class="text-[9px] font-semibold text-muted/75 mt-0.5 leading-none">아래 스크롤로 이동</span>
+          </div>
+          <button type="button" onclick="nudgeParamPicker(1, false)" class="w-11 h-12 rounded-2xl bg-elevated border border-borderline text-ink text-xl font-bold flex items-center justify-center active:scale-[0.95] transition">+</button>
+          <button type="button" id="paramJumpPlusBtn" onclick="nudgeParamPicker(1, true)" class="w-11 h-11 rounded-xl bg-elevated/70 border border-borderline/80 text-muted text-[11px] font-mono font-bold flex items-center justify-center hover:text-ink active:scale-[0.94] transition">+5</button>
+        </div>
+        <div class="relative h-[180px] w-full rounded-2xl bg-surface border border-borderline overflow-hidden select-none">
+          <div class="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 h-9 rounded-xl bg-elevated/70 border border-borderline/80 z-0"></div>
+          <div class="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-surface to-transparent z-10"></div>
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-surface to-transparent z-10"></div>
+          <div id="paramWheelList" onscroll="handleParamWheelScroll(this)" class="relative z-10 h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-mandatory py-[72px]" style="scrollbar-width: none; -webkit-overflow-scrolling: touch;"></div>
+        </div>
+        <button type="button" onclick="confirmParamPicker()" class="w-full h-11 rounded-2xl bg-ink text-[color:var(--c-btn-ink)] text-sm font-extrabold active:scale-[0.98] transition">선택 완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: DATE SCROLL PICKER (YEAR / MONTH / DAY) ================= -->
+  <div id="datePickerModal" class="fixed inset-0 z-[76] bg-[#20201E]/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain" onclick="if(event.target===this) closeModal('datePickerModal')">
+    <div class="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-surface border border-borderline p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="datePickerTitle" class="text-sm font-extrabold text-ink truncate">날짜 선택</h3>
+          <p id="datePickerPreview" class="text-[11px] font-mono font-bold text-muted tabular mt-0.5">2026. 12. 20.</p>
+        </div>
+        <button type="button" onclick="triggerHaptic(10); playTick(false); closeModal('datePickerModal')" class="w-9 h-9 rounded-xl bg-elevated flex items-center justify-center text-muted hover:text-ink shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="rounded-2xl bg-bg border border-borderline p-3 space-y-3">
+        <div class="relative h-[180px] w-full rounded-2xl bg-surface border border-borderline overflow-hidden select-none flex items-center">
+          <div class="pointer-events-none absolute inset-x-2 top-1/2 -translate-y-1/2 h-9 rounded-xl bg-elevated/70 border border-borderline/80 z-0"></div>
+          <div class="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-surface to-transparent z-10"></div>
+          <div class="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-surface to-transparent z-10"></div>
+          <div class="flex-1 h-full relative z-10">
+            <div id="dpYearList" onscroll="handleDateWheelScroll('y', this)" class="h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-mandatory py-[72px]" style="scrollbar-width: none; -webkit-overflow-scrolling: touch;"></div>
+          </div>
+          <div class="flex-1 h-full relative z-10">
+            <div id="dpMonthList" onscroll="handleDateWheelScroll('m', this)" class="h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-mandatory py-[72px]" style="scrollbar-width: none; -webkit-overflow-scrolling: touch;"></div>
+          </div>
+          <div class="flex-1 h-full relative z-10">
+            <div id="dpDayList" onscroll="handleDateWheelScroll('d', this)" class="h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-mandatory py-[72px]" style="scrollbar-width: none; -webkit-overflow-scrolling: touch;"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="datePickerClearBtn" onclick="clearDateScrollPicker()" class="h-11 px-4 rounded-2xl bg-elevated border border-borderline text-xs font-bold text-muted hover:text-ink shrink-0">지우기</button>
+          <button type="button" onclick="confirmDateScrollPicker()" class="flex-1 h-11 rounded-2xl bg-ink text-[color:var(--c-btn-ink)] text-sm font-extrabold active:scale-[0.98] transition">선택 완료</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: BEAN ATTR FOLDER PICKER (ORIGIN / VARIETY / PROCESS / NOTES) ================= -->
+  <div id="beanAttrPickerModal" class="fixed inset-0 z-[74] bg-[#20201E]/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain" onclick="if(event.target===this) closeModal('beanAttrPickerModal')">
+    <div class="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-surface border border-borderline p-4 space-y-3 max-h-[80dvh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" id="beanAttrBackBtn" onclick="beanAttrGoBack()" class="hidden h-9 px-2.5 rounded-xl bg-elevated border border-borderline text-xs font-bold text-ink items-center gap-1 shrink-0">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>분류</span>
+          </button>
+          <div class="min-w-0">
+            <h3 id="beanAttrTitle" class="text-sm font-extrabold text-ink truncate">선택</h3>
+            <p id="beanAttrSubtitle" class="text-[11px] text-muted truncate">폴더를 눌러 항목을 고르세요</p>
+          </div>
+        </div>
+        <button type="button" onclick="triggerHaptic(10); playTick(false); closeModal('beanAttrPickerModal')" class="w-9 h-9 rounded-xl bg-elevated flex items-center justify-center text-muted hover:text-ink shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="beanAttrSelectedBar" class="hidden shrink-0 flex flex-wrap gap-1.5 pb-1"></div>
+      <div id="beanAttrList" class="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y space-y-1.5 min-h-[160px] pr-0.5"></div>
+      <button type="button" id="beanAttrDoneBtn" onclick="confirmBeanAttrNotes()" class="hidden shrink-0 w-full h-11 rounded-2xl bg-ink text-[color:var(--c-btn-ink)] text-sm font-extrabold active:scale-[0.98] transition">선택 완료</button>
+      <div class="shrink-0 flex items-center gap-1.5 pt-2 border-t border-borderline/60">
+        <div class="relative flex-1 min-w-0">
+          <i data-lucide="search" class="pointer-events-none w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="beanAttrSearchInput" type="text" oninput="renderBeanAttrPicker()" class="w-full h-10 rounded-xl bg-bg border border-borderline pl-8 pr-3 text-xs text-ink outline-none focus:border-ink/50" placeholder="검색 또는 직접 입력..." />
+        </div>
+        <button type="button" onclick="applyBeanAttrCustom()" class="h-10 px-3 rounded-xl bg-elevated border border-borderline text-ink text-xs font-bold shrink-0 hover:border-ink/40">직접 적용</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: RECIPE FILTER PICKER ================= -->
+  <div id="filterPickerModal" class="fixed inset-0 z-[72] bg-[#20201E]/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4 overscroll-contain" onclick="if(event.target===this) closeModal('filterPickerModal')">
+    <div class="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-surface border border-borderline p-4 space-y-3 max-h-[75dvh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <button type="button" id="filterPickerBackBtn" onclick="filterPickerGoBack()" class="hidden h-9 px-2.5 rounded-xl bg-elevated border border-borderline text-xs font-bold text-ink items-center gap-1 shrink-0">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>브랜드</span>
+          </button>
+          <div class="min-w-0">
+            <h3 id="filterPickerTitle" class="text-sm font-extrabold text-ink truncate">필터 선택</h3>
+            <p id="filterPickerSubtitle" class="text-[11px] text-muted truncate">항목을 눌러 레시피를 걸러보세요</p>
+          </div>
+        </div>
+        <button type="button" onclick="triggerHaptic(10); playTick(false); closeModal('filterPickerModal')" class="w-9 h-9 rounded-xl bg-elevated flex items-center justify-center text-muted hover:text-ink shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="filterPickerList" class="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y space-y-1.5 min-h-[140px] pr-0.5"></div>
+      <div class="shrink-0 flex items-center gap-1.5 pt-2 border-t border-borderline/60">
+        <div class="relative flex-1 min-w-0">
+          <i data-lucide="search" class="pointer-events-none w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="filterPickerSearchInput" type="text" oninput="renderRecipeFilterPicker()" class="w-full h-10 rounded-xl bg-bg border border-borderline pl-8 pr-3 text-xs text-ink outline-none focus:border-ink/50" placeholder="검색..." />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: MULTI-GRINDER CONVERTER ================= -->
+  <div id="grindConvertModal" class="fixed inset-0 z-[75] bg-[#20201E]/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeModal('grindConvertModal')">
+    <div class="w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface border border-borderline p-4 space-y-3 max-h-[82dvh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-sm font-extrabold text-ink">다른 그라인더 분쇄도 환산</h3>
+          <p id="gcSourceLabel" class="text-[11px] font-mono text-muted truncate mt-0.5">기준: -</p>
+        </div>
+        <button type="button" onclick="triggerHaptic(10); playTick(false); closeModal('grindConvertModal')" class="w-9 h-9 rounded-xl bg-elevated flex items-center justify-center text-muted hover:text-ink shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="gcBrandFilters" class="shrink-0 flex items-center gap-1.5 overflow-x-auto pb-0.5" style="scrollbar-width: none;"></div>
+      <div id="gcResultList" class="flex-1 overflow-y-auto space-y-1.5 min-h-[200px] pr-0.5"></div>
+      <p class="shrink-0 text-[10px] text-muted/80 text-center pt-1 border-t border-borderline/50">버 형상·영점·배전도에 따라 달라질 수 있는 참고용 근사치입니다.</p>
     </div>
   </div>
 
@@ -1336,7 +1594,7 @@ export interface Gear {
 
 export interface PourStep {
   id: string;
-  label: string;              // 뜸, 1차, 2차, 3차 ...
+  label: string;              // Blooming, 1차, 2차, 3차 ...
   startSec: number;           // 시작 초
   targetWeight: number;       // 목표 누적 무게 (g)
   addedWeight: number;        // 추가량 (g)
@@ -1465,7 +1723,7 @@ export interface ScaleAdapter {
           bypassWater: 0,
           targetTds: 1.38,
           steps: [
-            { id: 's1', label: '뜸', startSec: 0, targetWeight: 50, addedWeight: 50 },
+            { id: 's1', label: 'Blooming', startSec: 0, targetWeight: 50, addedWeight: 50 },
             { id: 's2', label: '1차', startSec: 35, targetWeight: 120, addedWeight: 70 },
             { id: 's3', label: '2차', startSec: 75, targetWeight: 190, addedWeight: 70 },
             { id: 's4', label: '3차', startSec: 115, targetWeight: 260, addedWeight: 70 }
@@ -1484,7 +1742,7 @@ export interface ScaleAdapter {
           bypassWater: 120,
           targetTds: 1.45,
           steps: [
-            { id: 'c1', label: '뜸', startSec: 0, targetWeight: 45, addedWeight: 45 },
+            { id: 'c1', label: 'Blooming', startSec: 0, targetWeight: 45, addedWeight: 45 },
             { id: 'c2', label: '1차', startSec: 30, targetWeight: 110, addedWeight: 65 },
             { id: 'c3', label: '2차', startSec: 70, targetWeight: 180, addedWeight: 70 }
           ]
@@ -1502,7 +1760,7 @@ export interface ScaleAdapter {
           bypassWater: 20,
           targetTds: 1.35,
           steps: [
-            { id: 'k1', label: '뜸', startSec: 0, targetWeight: 40, addedWeight: 40 },
+            { id: 'k1', label: 'Blooming', startSec: 0, targetWeight: 40, addedWeight: 40 },
             { id: 'k2', label: '1차', startSec: 35, targetWeight: 150, addedWeight: 110 },
             { id: 'k3', label: '2차', startSec: 85, targetWeight: 250, addedWeight: 100 }
           ]
@@ -3127,16 +3385,33 @@ export interface ScaleAdapter {
       refreshIcons();
     }
 
+    function syncBodyScrollLock() {
+      const openCount = document.querySelectorAll('[id$="Modal"].flex').length;
+      if (openCount > 0) {
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+        document.body.style.overscrollBehavior = 'none';
+      } else {
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+        document.body.style.overscrollBehavior = '';
+      }
+    }
     function openModal(id) {
       const m = document.getElementById(id);
+      if (!m) return;
       m.classList.remove('hidden');
       m.classList.add('flex');
+      m.classList.add('overscroll-contain');
+      syncBodyScrollLock();
       refreshIcons();
     }
     function closeModal(id) {
       const m = document.getElementById(id);
+      if (!m) return;
       m.classList.add('hidden');
       m.classList.remove('flex');
+      syncBodyScrollLock();
     }
 
     function showToast(msg) {
@@ -3206,10 +3481,176 @@ export interface ScaleAdapter {
       renderRecipes();
     }
 
+    let filterPickerKind = 'dripper';
+    let filterPickerBrand = null;
+
+    function openRecipeFilterPicker(kind) {
+      triggerHaptic(12);
+      playTick(true);
+      filterPickerKind = kind;
+      filterPickerBrand = null;
+      const inp = document.getElementById('filterPickerSearchInput');
+      if (inp) {
+        inp.value = '';
+        inp.placeholder = kind === 'dripper' ? '드리퍼·브랜드 검색...' : (kind === 'dose' ? '그람수 검색...' : '핫 / 아이스 검색...');
+      }
+      renderRecipeFilterPicker();
+      openModal('filterPickerModal');
+    }
+
+    function filterPickerGoBack() {
+      triggerHaptic(10);
+      playTick(false);
+      filterPickerBrand = null;
+      renderRecipeFilterPicker();
+    }
+
+    function selectRecipeFilterBrand(b) {
+      triggerHaptic(12);
+      playTick(true);
+      filterPickerBrand = b;
+      renderRecipeFilterPicker();
+    }
+
+    function selectRecipeFilterValue(val) {
+      triggerHaptic(14);
+      playTick(true);
+      recipeFilter[filterPickerKind] = val;
+      closeModal('filterPickerModal');
+      renderRecipes();
+    }
+
+    function renderRecipeFilterPicker() {
+      const titleEl = document.getElementById('filterPickerTitle');
+      const subEl = document.getElementById('filterPickerSubtitle');
+      const backBtn = document.getElementById('filterPickerBackBtn');
+      const listEl = document.getElementById('filterPickerList');
+      const qRaw = (document.getElementById('filterPickerSearchInput')?.value || '').trim();
+      const q = qRaw.toLowerCase();
+      if (!listEl) return;
+
+      const curVal = recipeFilter[filterPickerKind];
+
+      if (filterPickerKind === 'dripper') {
+        const brands = (typeof GEAR_CATALOG !== 'undefined' && GEAR_CATALOG.dripper) ? GEAR_CATALOG.dripper : {};
+        if (!filterPickerBrand && q) {
+          if (titleEl) titleEl.textContent = '드리퍼 검색 결과';
+          if (subEl) subEl.textContent = `"${qRaw}" 검색 결과`;
+          if (backBtn) { backBtn.classList.add('hidden'); backBtn.classList.remove('inline-flex'); }
+          const matches = [];
+          Object.entries(brands).forEach(([bLabel, models]) => {
+            models.forEach(m => {
+              if (m.toLowerCase().includes(q) || bLabel.toLowerCase().includes(q)) matches.push({ bLabel, m });
+            });
+          });
+          listEl.innerHTML = matches.length ? matches.map(({ bLabel, m }) => {
+            const cnt = state.recipes.filter(r => (r.dripper || '').trim() === m).length;
+            const isActive = curVal === m;
+            return `
+              <button type="button" onclick="selectRecipeFilterValue('${m.replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border ${isActive ? 'border-ink' : 'border-borderline'} px-4 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
+                <div class="min-w-0">
+                  <span class="text-sm font-bold text-ink block truncate">${m}</span>
+                  <span class="text-[10px] text-muted block truncate mt-0.5">${bLabel} · ${cnt}개 레시피</span>
+                </div>
+                ${isActive ? '<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-ink text-[color:var(--c-btn-ink)]">선택됨</span>' : '<i data-lucide="check" class="w-4 h-4 text-muted/40 shrink-0"></i>'}
+              </button>`;
+          }).join('') : `<div class="py-8 text-center text-xs text-muted">검색 결과가 없습니다.</div>`;
+        } else if (!filterPickerBrand) {
+          if (titleEl) titleEl.textContent = '드리퍼 필터';
+          if (subEl) subEl.textContent = '브랜드 폴더를 눌러 모델을 고르세요';
+          if (backBtn) { backBtn.classList.add('hidden'); backBtn.classList.remove('inline-flex'); }
+          const allActive = curVal === 'all';
+          const allRow = `
+            <button type="button" onclick="selectRecipeFilterValue('all')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border ${allActive ? 'border-ink' : 'border-borderline'} px-3.5 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-elevated border border-borderline flex items-center justify-center text-ink shrink-0">
+                  <i data-lucide="layers" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-ink truncate">드리퍼 전체</p>
+                  <p class="text-[11px] text-muted truncate">${state.recipes.length}개 레시피</p>
+                </div>
+              </div>
+              ${allActive ? '<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-ink text-[color:var(--c-btn-ink)]">선택됨</span>' : '<i data-lucide="check" class="w-4 h-4 text-muted/40 shrink-0"></i>'}
+            </button>`;
+          const brandRows = Object.entries(brands).map(([bLabel, models]) => {
+            const cnt = state.recipes.filter(r => models.includes((r.dripper || '').trim())).length;
+            return `
+              <button type="button" onclick="selectRecipeFilterBrand('${bLabel.replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border border-borderline px-3.5 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-elevated border border-borderline flex items-center justify-center text-ink shrink-0">
+                    <i data-lucide="folder" class="w-4 h-4"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold text-ink truncate">${bLabel}</p>
+                    <p class="text-[11px] text-muted truncate">${models.length}개 모델 · 레시피 ${cnt}개</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-muted shrink-0"></i>
+              </button>`;
+          }).join('');
+          listEl.innerHTML = allRow + brandRows;
+        } else {
+          const models = (brands[filterPickerBrand] || []).filter(m => !q || m.toLowerCase().includes(q));
+          if (titleEl) titleEl.textContent = filterPickerBrand;
+          if (subEl) subEl.textContent = '드리퍼 모델을 선택하세요';
+          if (backBtn) { backBtn.classList.remove('hidden'); backBtn.classList.add('inline-flex'); }
+          listEl.innerHTML = models.length ? models.map(m => {
+            const cnt = state.recipes.filter(r => (r.dripper || '').trim() === m).length;
+            const isActive = curVal === m;
+            return `
+              <button type="button" onclick="selectRecipeFilterValue('${m.replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border ${isActive ? 'border-ink' : 'border-borderline'} px-4 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
+                <div class="min-w-0">
+                  <span class="text-sm font-bold text-ink block truncate">${m}</span>
+                  <span class="text-[10px] text-muted block mt-0.5">${cnt}개 레시피</span>
+                </div>
+                ${isActive ? '<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-ink text-[color:var(--c-btn-ink)]">선택됨</span>' : '<i data-lucide="check" class="w-4 h-4 text-muted/40 shrink-0"></i>'}
+              </button>`;
+          }).join('') : `<div class="py-8 text-center text-xs text-muted">일치하는 모델이 없습니다.</div>`;
+        }
+        refreshIcons();
+        return;
+      }
+
+      if (backBtn) { backBtn.classList.add('hidden'); backBtn.classList.remove('inline-flex'); }
+      if (subEl) subEl.textContent = '항목을 눌러 레시피를 걸러보세요';
+
+      let items = [];
+      if (filterPickerKind === 'dose') {
+        if (titleEl) titleEl.textContent = '그람수 필터';
+        const doses = Array.from(new Set(state.recipes.map(r => Number(r.dose)).filter(n => !isNaN(n) && n > 0))).sort((a, b) => a - b);
+        items.push({ value: 'all', label: '그람수 전체', count: state.recipes.length });
+        doses.forEach(g => items.push({ value: String(g), label: `${g}g`, count: state.recipes.filter(r => String(Number(r.dose)) === String(g)).length }));
+      } else {
+        if (titleEl) titleEl.textContent = '핫 / 아이스 필터';
+        items = [
+          { value: 'all', label: '핫/아이스 전체', count: state.recipes.length },
+          { value: 'hot', label: '핫 (HOT)', count: state.recipes.filter(r => inferTempType(r) === 'hot').length },
+          { value: 'ice', label: '아이스 (ICE)', count: state.recipes.filter(r => inferTempType(r) === 'ice').length }
+        ];
+      }
+
+      const filtered = q ? items.filter(it => it.label.toLowerCase().includes(q)) : items;
+      listEl.innerHTML = filtered.length ? filtered.map(it => {
+        const isActive = String(curVal) === String(it.value);
+        return `
+          <button type="button" onclick="selectRecipeFilterValue('${String(it.value).replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border ${isActive ? 'border-ink' : 'border-borderline'} px-3.5 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-elevated border border-borderline flex items-center justify-center text-ink shrink-0">
+                <i data-lucide="folder" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-ink truncate">${it.label}</p>
+                <p class="text-[11px] text-muted truncate">${it.count}개 레시피</p>
+              </div>
+            </div>
+            ${isActive ? '<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-ink text-[color:var(--c-btn-ink)]">선택됨</span>' : '<i data-lucide="check" class="w-4 h-4 text-muted/40 shrink-0"></i>'}
+          </button>`;
+      }).join('') : `<div class="py-8 text-center text-xs text-muted">일치하는 항목이 없습니다.</div>`;
+      refreshIcons();
+    }
+
     function onRecipeFilterChange() {
-      recipeFilter.dripper = document.getElementById('filterDripper').value;
-      recipeFilter.dose = document.getElementById('filterDose').value;
-      recipeFilter.tempType = document.getElementById('filterTempType').value;
       renderRecipes();
     }
 
@@ -3247,20 +3688,23 @@ export interface ScaleAdapter {
     }
 
     function syncRecipeFilterDropdowns() {
-      const dSel = document.getElementById('filterDripper');
-      const gSel = document.getElementById('filterDose');
-      const tSel = document.getElementById('filterTempType');
-      if (!dSel || !gSel || !tSel) return;
+      const dTxt = document.getElementById('filterDripperText');
+      const gTxt = document.getElementById('filterDoseText');
+      const tTxt = document.getElementById('filterTempTypeText');
 
       const drippers = Array.from(new Set(state.recipes.map(r => (r.dripper || '').trim()).filter(Boolean)));
       const doses = Array.from(new Set(state.recipes.map(r => Number(r.dose)).filter(n => !isNaN(n) && n > 0))).sort((a, b) => a - b);
 
-      dSel.innerHTML = `<option value="all">드리퍼 전체</option>` + drippers.map(d => `<option value="${d}">${d}</option>`).join('');
-      gSel.innerHTML = `<option value="all">그람수 전체</option>` + doses.map(g => `<option value="${g}">${g}g</option>`).join('');
+      // Keep user-chosen dripper even if 0 recipes currently match
+      if (recipeFilter.dose !== 'all' && !doses.map(String).includes(String(recipeFilter.dose))) recipeFilter.dose = 'all';
 
-      dSel.value = drippers.includes(recipeFilter.dripper) ? recipeFilter.dripper : 'all';
-      gSel.value = doses.map(String).includes(String(recipeFilter.dose)) ? String(recipeFilter.dose) : 'all';
-      tSel.value = recipeFilter.tempType;
+      if (dTxt) dTxt.textContent = recipeFilter.dripper === 'all' ? '드리퍼 전체' : recipeFilter.dripper;
+      if (gTxt) gTxt.textContent = recipeFilter.dose === 'all' ? '그람수 전체' : `${recipeFilter.dose}g`;
+      if (tTxt) {
+        tTxt.textContent = recipeFilter.tempType === 'all'
+          ? '핫/아이스 전체'
+          : (recipeFilter.tempType === 'hot' ? '핫 (HOT)' : '아이스 (ICE)');
+      }
     }
 
     function renderRecipes() {
@@ -3310,7 +3754,6 @@ export interface ScaleAdapter {
       }
 
       list.innerHTML = filtered.map(rec => {
-        const bean = state.beans.find(b => b.id === rec.beanId);
         const total = getTargetWater(rec);
         const isActive = rec.id === state.activeRecipeId;
         const isOpen = expandedRecipeId === rec.id;
@@ -3318,13 +3761,14 @@ export interface ScaleAdapter {
         const folder = folders.find(f => f.id === rec.folderId);
         const stepRows = (rec.steps || []).map(st => `
           <div class="flex items-center justify-between py-1.5 border-b border-borderline/50 last:border-b-0 text-xs tabular">
-            <div class="flex items-center gap-2">
-              <span class="font-bold text-ink min-w-[36px]">${st.label}</span>
-              <span class="font-mono text-[11px] text-muted">${formatTime(st.startSec)}</span>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-bold text-ink w-[72px] shrink-0 truncate">${st.label}</span>
+              <span class="font-mono text-[11px] text-muted shrink-0">${formatTime(st.startSec)}</span>
             </div>
-            <div class="font-mono">
-              <span class="text-muted">+${st.addedWeight}g</span>
-              <span class="text-ink font-bold ml-1.5">→ ${st.targetWeight}g</span>
+            <div class="font-mono shrink-0 flex items-center justify-end whitespace-nowrap">
+              <span class="text-muted inline-block w-[44px] text-right">+${st.addedWeight}g</span>
+              <span class="text-muted inline-block w-[16px] text-center mx-0.5">→</span>
+              <span class="text-ink font-bold inline-block w-[44px] text-right">${st.targetWeight}g</span>
             </div>
           </div>
         `).join('');
@@ -3342,12 +3786,8 @@ export interface ScaleAdapter {
                 <h3 onclick="event.stopPropagation(); openRecipeDetailModal('${rec.id}')" class="inline-block max-w-full text-base font-bold text-ink mt-1.5 truncate underline-offset-4 hover:underline cursor-pointer" title="눌러서 전체 레시피 보기">${rec.name}</h3>
                 <p class="text-xs font-mono tabular text-muted mt-0.5 truncate">${rec.dose}g · ${total}g · ${rec.waterTemp}°C · ${rec.grindSetting || '-'}</p>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" onclick="event.stopPropagation(); applyRecipe('${rec.id}', false)" class="h-[52px] px-5 rounded-2xl bg-ink text-[color:var(--c-btn-ink)] text-sm sm:text-base font-extrabold flex items-center gap-1.5 shadow-sm hover:brightness-105 active:scale-[0.97] transition" title="브루잉 화면으로 이동">
-                  <i data-lucide="play" class="w-4 h-4 fill-current"></i>
-                  <span>실행</span>
-                </button>
-                <span data-rec-chev="${rec.id}" class="w-8 h-8 rounded-lg flex items-center justify-center text-muted transition-transform duration-300 ${isOpen ? 'rotate-180 text-ink' : ''}">
+              <div class="flex items-center shrink-0">
+                <span data-rec-chev="${rec.id}" class="w-9 h-9 rounded-xl bg-bg/70 border border-borderline/60 flex items-center justify-center text-muted transition-transform duration-300 ${isOpen ? 'rotate-180 text-ink border-ink/40' : ''}">
                   <i data-lucide="chevron-down" class="w-4 h-4"></i>
                 </span>
               </div>
@@ -3357,24 +3797,30 @@ export interface ScaleAdapter {
             <div data-rec-body="${rec.id}" class="accordion-body ${isOpen ? 'open' : ''}">
               <div class="accordion-inner">
                 <div class="px-4 pb-4 pt-2 border-t border-borderline/60 space-y-3 bg-bg/35">
-                  <div class="flex items-center justify-between gap-2 text-xs">
-                    <span class="text-muted font-medium">연결 원두</span>
-                    <span class="font-bold text-ink truncate">${bean ? `${bean.name} (${bean.roastery})` : '연결 원두 없음'}</span>
-                  </div>
-
-                  <div class="grid grid-cols-4 gap-2 text-center bg-bg rounded-xl p-2.5 border border-borderline/70">
+                  <div class="grid ${tType === 'ice' && Number(rec.bypassWater) > 0 ? 'grid-cols-5 gap-1' : 'grid-cols-4 gap-2'} text-center bg-bg rounded-xl p-2.5 border border-borderline/70">
                     <div><p class="text-[10px] text-muted">투입량</p><p class="text-xs font-mono font-bold tabular text-ink">${rec.dose}g</p></div>
                     <div><p class="text-[10px] text-muted">총 물량</p><p class="text-xs font-mono font-bold tabular text-ink">${total}g</p></div>
+                    ${tType === 'ice' && Number(rec.bypassWater) > 0 ? `<div><p class="text-[10px] font-bold text-[#3B6E8C]">얼음</p><p class="text-xs font-mono font-extrabold tabular text-[#3B6E8C]">${rec.bypassWater}g</p></div>` : ''}
                     <div><p class="text-[10px] text-muted">물 온도</p><p class="text-xs font-mono font-bold tabular text-ink">${rec.waterTemp}°C</p></div>
                     <div><p class="text-[10px] text-muted">목표 TDS</p><p class="text-xs font-mono font-bold tabular text-ink">${rec.targetTds}%</p></div>
                   </div>
 
-                  ${rec.bypassWater ? `<div class="text-[11px] font-mono text-muted flex justify-between px-1"><span>바이패스 / 얼음</span><span class="font-bold text-ink">+${rec.bypassWater}g</span></div>` : ''}
+                  ${tType !== 'ice' && Number(rec.bypassWater) > 0 ? `<div class="text-[11px] font-mono text-muted flex justify-between px-1"><span>바이패스</span><span class="font-bold text-ink">+${rec.bypassWater}g</span></div>` : ''}
 
                   <div class="rounded-xl bg-bg border border-borderline/70 px-3 py-1.5">
                     <div class="text-[10px] font-bold tracking-wider text-muted uppercase pt-1 pb-1">푸어 단계</div>
                     ${stepRows}
                   </div>
+
+                  <button type="button" onclick="event.stopPropagation(); openGrindConvertModal('${rec.id}')" class="w-full h-9 rounded-xl bg-surface border border-borderline text-[11px] font-bold text-ink flex items-center justify-center gap-1.5 hover:border-ink/40 active:scale-[0.98] transition">
+                    <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-muted"></i>
+                    <span>다른 그라인더로 분쇄도 보기</span>
+                  </button>
+
+                  <button type="button" onclick="event.stopPropagation(); applyRecipe('${rec.id}', false)" class="w-full h-12 rounded-2xl bg-ink text-[color:var(--c-btn-ink)] text-sm sm:text-base font-extrabold flex items-center justify-center gap-2 shadow-sm hover:brightness-105 active:scale-[0.98] transition">
+                    <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                    <span>실행</span>
+                  </button>
 
                   <div class="grid grid-cols-3 gap-2 pt-1">
                     <button type="button" onclick="event.stopPropagation(); openRecipeDetailModal('${rec.id}')" class="touch-btn rounded-xl bg-ink text-[color:var(--c-btn-ink)] text-xs sm:text-sm font-bold hover:brightness-105 transition flex items-center justify-center gap-1">
@@ -3414,16 +3860,16 @@ export interface ScaleAdapter {
     }
 
     function openRecipeModal(id) {
-      const fSel = document.getElementById('recFolderId');
-      if (fSel) {
-        const folders = ensureFoldersList();
-        fSel.innerHTML = `<option value="">미분류</option>` + folders.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
-      }
       const editor = document.getElementById('recipeStepsEditor');
       editor.innerHTML = '';
+      setTempDialOpenState(false);
 
       if (id) {
+        setRecipeAdvancedOpen(true);
         const rec = state.recipes.find(r => r.id === id);
+        const totW = getTargetWater(rec);
+        const qEl = document.getElementById('recQuickTotalWater');
+        if (qEl) qEl.value = String(totW);
         document.getElementById('recipeModalTitle').textContent = '레시피 수정';
         document.getElementById('recId').value = rec.id;
         document.getElementById('recName').value = rec.name;
@@ -3434,11 +3880,12 @@ export interface ScaleAdapter {
         document.getElementById('recTemp').value = rec.waterTemp;
         syncRecipePickerLabels();
         setTempDialValue(rec.waterTemp, false);
-        document.getElementById('recDose').value = rec.dose;
-        document.getElementById('recBypass').value = rec.bypassWater;
-        document.getElementById('recTargetTds').value = rec.targetTds;
+        ensureRecipeParamDropdowns(rec.dose, rec.bypassWater, rec.targetTds);
         rec.steps.forEach(s => addRecipeStepRow(s.label, s.startSec, s.targetWeight));
       } else {
+        setRecipeAdvancedOpen(false);
+        const qEl = document.getElementById('recQuickTotalWater');
+        if (qEl) qEl.value = '250';
         document.getElementById('recipeModalTitle').textContent = '새 레시피 만들기';
         document.getElementById('recId').value = '';
         document.getElementById('recName').value = '';
@@ -3449,29 +3896,687 @@ export interface ScaleAdapter {
         document.getElementById('recTemp').value = 93;
         syncRecipePickerLabels();
         setTempDialValue(93, false);
-        document.getElementById('recDose').value = 17;
-        document.getElementById('recBypass').value = 0;
-        document.getElementById('recTargetTds').value = 1.38;
-        addRecipeStepRow('뜸', 0, 50);
+        ensureRecipeParamDropdowns(17, 0, 1.38);
+        addRecipeStepRow('Blooming', 0, 50);
         addRecipeStepRow('1차', 35, 130);
         addRecipeStepRow('2차', 80, 250);
       }
+      syncQuickTempTypeButtons();
+      syncRecipeParamDisplays();
       populateRecipeGearPresets();
       openModal('recipeModal');
     }
 
-    function addRecipeStepRow(label = '', startSec = 0, targetWeight = 0) {
+    function formatMmSsShort(sec) {
+      const s = Math.max(0, Math.round(Number(sec) || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, '0')}`;
+    }
+
+    function ensureRecipeParamDropdowns(curDose = 17, curBypass = 0, curTds = 1.38) {
+      const dEl = document.getElementById('recDose');
+      const bEl = document.getElementById('recBypass');
+      const tEl = document.getElementById('recTargetTds');
+      if (dEl) dEl.value = String(Number(curDose) || 17);
+      if (bEl) bEl.value = String(Math.round(Number(curBypass) || 0));
+      if (tEl) tEl.value = String(Number(Number(curTds || 1.38).toFixed(2)));
+      syncRecipeParamDisplays();
+    }
+
+    function syncRecipeParamDisplays() {
+      const dVal = Number(document.getElementById('recDose')?.value) || 17;
+      const bVal = Math.round(Number(document.getElementById('recBypass')?.value) || 0);
+      const tVal = Number(document.getElementById('recTargetTds')?.value) || 1.38;
+      const dDisp = document.getElementById('recDoseDisplay');
+      const bDisp = document.getElementById('recBypassDisplay');
+      const tDisp = document.getElementById('recTargetTdsDisplay');
+      const qVal = Math.round(Number(document.getElementById('recQuickTotalWater')?.value) || 250);
+      const qDisp = document.getElementById('recQuickTotalDisplay');
+      if (dDisp) dDisp.innerHTML = `${dVal.toFixed(1)}<span class="text-[11px] font-bold text-muted ml-0.5">g</span>`;
+      if (bDisp) bDisp.innerHTML = `${bVal}<span class="text-[11px] font-bold text-muted ml-0.5">g</span>`;
+      if (tDisp) tDisp.innerHTML = `${tVal.toFixed(2)}<span class="text-[11px] font-bold text-muted ml-0.5">%</span>`;
+      if (qDisp) qDisp.innerHTML = `${qVal}<span class="text-[11px] font-bold text-muted ml-0.5">g</span>`;
+    }
+
+    let recipeAdvOpen = false;
+    function setRecipeAdvancedOpen(open) {
+      recipeAdvOpen = Boolean(open);
+      const wrap = document.getElementById('recAdvancedWrap');
+      const txt = document.getElementById('recAdvToggleText');
+      const chev = document.getElementById('recAdvChevron');
+      if (wrap) wrap.classList.toggle('hidden', !recipeAdvOpen);
+      if (txt) txt.textContent = recipeAdvOpen ? '상세 설정 접기' : '상세 설정 펼치기 (드리퍼 · 그라인더 · 분할 푸어)';
+      if (chev) chev.classList.toggle('rotate-180', recipeAdvOpen);
+    }
+
+    function toggleRecipeAdvanced() {
+      triggerHaptic(12);
+      playTick(!recipeAdvOpen);
+      setRecipeAdvancedOpen(!recipeAdvOpen);
+    }
+
+    function setQuickTempType(type) {
+      const sel = document.getElementById('recTempType');
+      if (sel) sel.value = type;
+      syncQuickTempTypeButtons();
+      triggerHaptic(10);
+      playTick(type === 'hot');
+    }
+
+    function syncQuickTempTypeButtons() {
+      const type = document.getElementById('recTempType')?.value || 'hot';
+      const hotBtn = document.getElementById('recQuickHotBtn');
+      const iceBtn = document.getElementById('recQuickIceBtn');
+      if (hotBtn) {
+        hotBtn.className = type === 'hot'
+          ? 'h-11 rounded-2xl border border-[#C95D3A] bg-[#C95D3A] text-[#F7F6F0] text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-[0.98] transition'
+          : 'h-11 rounded-2xl border border-borderline bg-bg text-sm font-bold text-muted flex items-center justify-center gap-1.5 active:scale-[0.98] transition';
+      }
+      if (iceBtn) {
+        iceBtn.className = type === 'ice'
+          ? 'h-11 rounded-2xl border border-[#3B6E8C] bg-[#3B6E8C] text-[#F7F6F0] text-sm font-extrabold flex items-center justify-center gap-1.5 active:scale-[0.98] transition'
+          : 'h-11 rounded-2xl border border-borderline bg-bg text-sm font-bold text-muted flex items-center justify-center gap-1.5 active:scale-[0.98] transition';
+      }
+    }
+
+    function rebuildQuickDefaultSteps(dose, totalWater) {
+      const editor = document.getElementById('recipeStepsEditor');
+      if (!editor) return;
+      editor.innerHTML = '';
+      const total = Math.max(80, Math.round(Number(totalWater) || 250));
+      const bloom = Math.min(Math.round(total * 0.35), Math.max(30, Math.round((Number(dose) || 17) * 3)));
+      const mid = Math.round(bloom + (total - bloom) * 0.45);
+      addRecipeStepRow('Blooming', 0, bloom);
+      addRecipeStepRow('1차', 35, mid);
+      addRecipeStepRow('2차', 80, total);
+    }
+
+    const PARAM_PICKER_META = {
+      dose: { title: '투입량 설정', unit: 'g', inputId: 'recDose', min: 5, max: 40, step: 0.5, jump: 5, decimals: 1, def: 17 },
+      bypass: { title: '바이패스 설정', unit: 'g', inputId: 'recBypass', min: 0, max: 300, step: 5, jump: 20, decimals: 0, def: 0 },
+      tds: { title: '목표 TDS 설정', unit: '%', inputId: 'recTargetTds', min: 1.0, max: 2.0, step: 0.01, jump: 0.1, decimals: 2, def: 1.38 },
+      packsHot: { title: '냉동 17g 핫 (팩)', unit: '팩', inputId: 'beanPacksHot', min: 0, max: 30, step: 1, jump: 5, decimals: 0, def: 4 },
+      packsIce: { title: '냉동 20g 아이스 (팩)', unit: '팩', inputId: 'beanPacksIce', min: 0, max: 30, step: 1, jump: 5, decimals: 0, def: 2 },
+      quickTotal: { title: '총 추출량 설정', unit: 'g', inputId: 'recQuickTotalWater', min: 80, max: 600, step: 5, jump: 20, decimals: 0, def: 250 }
+    };
+    let paramPickerState = { kind: 'dose', val: 17, values: [], lastIdx: -1 };
+
+    function formatParamVal(v, meta) {
+      return Number(v).toFixed(meta.decimals);
+    }
+
+    function openParamPicker(kind) {
+      const meta = PARAM_PICKER_META[kind];
+      if (!meta) return;
+      triggerHaptic(12);
+      playTick(true);
+      paramPickerState.kind = kind;
+      const cur = Number(document.getElementById(meta.inputId)?.value);
+      const safeCur = Number.isNaN(cur) ? meta.def : Math.max(meta.min, Math.min(meta.max, cur));
+      paramPickerState.val = safeCur;
+
+      const vals = [];
+      const count = Math.round((meta.max - meta.min) / meta.step);
+      for (let i = 0; i <= count; i++) {
+        vals.push(Number((meta.min + i * meta.step).toFixed(meta.decimals)));
+      }
+      paramPickerState.values = vals;
+
+      const titleEl = document.getElementById('paramPickerTitle');
+      const unitEl = document.getElementById('paramPickerUnitText');
+      const jmBtn = document.getElementById('paramJumpMinusBtn');
+      const jpBtn = document.getElementById('paramJumpPlusBtn');
+      const valEl = document.getElementById('paramPickerValText');
+      if (titleEl) titleEl.textContent = meta.title;
+      if (unitEl) unitEl.textContent = meta.unit;
+      if (jmBtn) jmBtn.textContent = `-${meta.decimals ? meta.jump.toFixed(meta.decimals === 2 ? 2 : 1) : meta.jump}`;
+      if (jpBtn) jpBtn.textContent = `+${meta.decimals ? meta.jump.toFixed(meta.decimals === 2 ? 2 : 1) : meta.jump}`;
+      if (valEl) valEl.textContent = formatParamVal(safeCur, meta);
+
+      const listEl = document.getElementById('paramWheelList');
+      if (listEl) {
+        listEl.innerHTML = vals.map((v, i) => `
+          <button type="button" data-idx="${i}" onclick="pickParamWheelIndex(${i})"
+            class="snap-center w-full h-9 flex items-center justify-center font-sans tabular text-base font-bold text-muted/40">
+            ${formatParamVal(v, meta)}<span class="text-[11px] font-bold text-muted/70 ml-1">${meta.unit}</span>
+          </button>
+        `).join('');
+      }
+      openModal('paramPickerModal');
+      requestAnimationFrame(() => syncParamWheelPosition(true));
+    }
+
+    function syncParamWheelPosition(instant = true) {
+      const list = document.getElementById('paramWheelList');
+      const vals = paramPickerState.values;
+      if (!list || !vals.length) return;
+      let bestIdx = 0;
+      let bestDiff = Infinity;
+      for (let i = 0; i < vals.length; i++) {
+        const d = Math.abs(vals[i] - paramPickerState.val);
+        if (d < bestDiff) { bestDiff = d; bestIdx = i; }
+      }
+      paramPickerState.lastIdx = bestIdx;
+      list._syncGuardUntil = performance.now() + 260;
+      list.scrollTop = bestIdx * 36;
+      highlightParamWheelItem(bestIdx);
+    }
+
+    function highlightParamWheelItem(activeIdx) {
+      const list = document.getElementById('paramWheelList');
+      if (!list) return;
+      const buttons = list.children;
+      for (let i = 0; i < buttons.length; i++) {
+        const isAct = i === activeIdx;
+        buttons[i].classList.toggle('text-ink', isAct);
+        buttons[i].classList.toggle('text-muted/40', !isAct);
+      }
+    }
+
+    function handleParamWheelScroll(el) {
+      if (el._syncGuardUntil && performance.now() < el._syncGuardUntil) return;
+      const vals = paramPickerState.values;
+      const meta = PARAM_PICKER_META[paramPickerState.kind];
+      if (!vals.length || !meta) return;
+      const idx = Math.max(0, Math.min(vals.length - 1, Math.round(el.scrollTop / 36)));
+      if (idx !== paramPickerState.lastIdx) {
+        const dirUp = idx > paramPickerState.lastIdx;
+        paramPickerState.lastIdx = idx;
+        paramPickerState.val = vals[idx];
+        const valEl = document.getElementById('paramPickerValText');
+        if (valEl) valEl.textContent = formatParamVal(vals[idx], meta);
+        highlightParamWheelItem(idx);
+        triggerHaptic(6);
+        playTick(dirUp);
+      }
+    }
+
+    function pickParamWheelIndex(idx) {
+      const vals = paramPickerState.values;
+      const meta = PARAM_PICKER_META[paramPickerState.kind];
+      if (idx < 0 || idx >= vals.length || !meta) return;
+      paramPickerState.val = vals[idx];
+      paramPickerState.lastIdx = idx;
+      const valEl = document.getElementById('paramPickerValText');
+      if (valEl) valEl.textContent = formatParamVal(vals[idx], meta);
+      triggerHaptic(10);
+      playTick(true);
+      syncParamWheelPosition(true);
+    }
+
+    function nudgeParamPicker(dir, isJump) {
+      const meta = PARAM_PICKER_META[paramPickerState.kind];
+      if (!meta) return;
+      const delta = dir * (isJump ? meta.jump : meta.step);
+      const next = Number(Math.max(meta.min, Math.min(meta.max, paramPickerState.val + delta)).toFixed(meta.decimals));
+      if (next !== paramPickerState.val) {
+        paramPickerState.val = next;
+        const valEl = document.getElementById('paramPickerValText');
+        if (valEl) valEl.textContent = formatParamVal(next, meta);
+        syncParamWheelPosition(true);
+        triggerHaptic(10);
+        playTick(dir > 0);
+      }
+    }
+
+    function confirmParamPicker() {
+      const meta = PARAM_PICKER_META[paramPickerState.kind];
+      if (!meta) return;
+      const el = document.getElementById(meta.inputId);
+      if (el) el.value = String(paramPickerState.val);
+      if (paramPickerState.kind === 'quickTotal') {
+        const d = Number(document.getElementById('recDose')?.value) || 17;
+        rebuildQuickDefaultSteps(d, paramPickerState.val);
+      }
+      syncRecipeParamDisplays();
+      syncBeanPackDisplays();
+      triggerHaptic(16);
+      playTick(true);
+      closeModal('paramPickerModal');
+    }
+
+    function formatBeanDateKo(iso) {
+      if (!iso) return '';
+      const parts = String(iso).split('-');
+      if (parts.length !== 3) return iso;
+      return `${parts[0]}. ${Number(parts[1])}. ${Number(parts[2])}.`;
+    }
+
+    function syncBeanDateDisplays() {
+      const rVal = document.getElementById('beanRoastDate')?.value || '';
+      const pVal = document.getElementById('beanPackageDate')?.value || '';
+      const rTxt = document.getElementById('beanRoastDateText');
+      const pTxt = document.getElementById('beanPackageDateText');
+      if (rTxt) {
+        rTxt.textContent = rVal ? formatBeanDateKo(rVal) : '날짜 선택';
+        rTxt.classList.toggle('text-muted', !rVal);
+        rTxt.classList.toggle('text-ink', Boolean(rVal));
+      }
+      if (pTxt) {
+        pTxt.textContent = pVal ? formatBeanDateKo(pVal) : '선택 안함';
+        pTxt.classList.toggle('text-muted', !pVal);
+        pTxt.classList.toggle('text-ink', Boolean(pVal));
+      }
+    }
+
+    // 3-column Year / Month / Day Scroll Picker (uniform crisp font, no jitter)
+    const DP_MIN_YEAR = 2020;
+    const DP_MAX_YEAR = 2030;
+    const DP_ITEM_H = 36;
+    let dpState = { kind: 'roast', y: 2026, m: 12, d: 20, lastY: -1, lastM: -1, lastD: -1 };
+
+    function daysInMonth(y, m) {
+      return new Date(y, m, 0).getDate();
+    }
+
+    function updateDatePickerPreview() {
+      const p = document.getElementById('datePickerPreview');
+      if (p) p.textContent = `${dpState.y}. ${dpState.m}. ${dpState.d}.`;
+    }
+
+    function buildDateWheelList(el, items, activeIdx, part) {
+      if (!el) return;
+      el.innerHTML = items.map((it, i) => `
+        <button type="button" onclick="pickDateWheelIdx('${part}', ${i})"
+          class="snap-center w-full h-9 flex items-center justify-center font-sans tabular text-base font-bold ${i === activeIdx ? 'text-ink' : 'text-muted/40'}">
+          ${it.label}
+        </button>`).join('');
+      el._syncGuardUntil = performance.now() + 260;
+      el.scrollTop = activeIdx * DP_ITEM_H;
+    }
+
+    function highlightDateWheel(el, activeIdx) {
+      if (!el) return;
+      const btns = el.children;
+      for (let i = 0; i < btns.length; i++) {
+        const isAct = i === activeIdx;
+        btns[i].classList.toggle('text-ink', isAct);
+        btns[i].classList.toggle('text-muted/40', !isAct);
+      }
+    }
+
+    function openDateScrollPicker(kind) {
+      triggerHaptic(12);
+      playTick(true);
+      dpState.kind = kind;
+      const inputId = kind === 'roast' ? 'beanRoastDate' : 'beanPackageDate';
+      const raw = document.getElementById(inputId)?.value || '';
+      const parts = raw ? String(raw).split('-').map(Number) : [2026, 12, 20];
+      dpState.y = Math.max(DP_MIN_YEAR, Math.min(DP_MAX_YEAR, parts[0] || 2026));
+      dpState.m = Math.max(1, Math.min(12, parts[1] || 12));
+      const maxD = daysInMonth(dpState.y, dpState.m);
+      dpState.d = Math.max(1, Math.min(maxD, parts[2] || 20));
+
+      const titleEl = document.getElementById('datePickerTitle');
+      const clearBtn = document.getElementById('datePickerClearBtn');
+      if (titleEl) titleEl.textContent = kind === 'roast' ? '로스팅일 선택' : '패키징 일자 선택';
+      if (clearBtn) clearBtn.classList.toggle('hidden', kind === 'roast');
+
+      const years = [];
+      for (let y = DP_MIN_YEAR; y <= DP_MAX_YEAR; y++) years.push({ val: y, label: `${y}년` });
+      const months = [];
+      for (let m = 1; m <= 12; m++) months.push({ val: m, label: `${m}월` });
+      const days = [];
+      for (let d = 1; d <= maxD; d++) days.push({ val: d, label: `${d}일` });
+
+      dpState.lastY = dpState.y - DP_MIN_YEAR;
+      dpState.lastM = dpState.m - 1;
+      dpState.lastD = dpState.d - 1;
+
+      openModal('datePickerModal');
+      requestAnimationFrame(() => {
+        buildDateWheelList(document.getElementById('dpYearList'), years, dpState.lastY, 'y');
+        buildDateWheelList(document.getElementById('dpMonthList'), months, dpState.lastM, 'm');
+        buildDateWheelList(document.getElementById('dpDayList'), days, dpState.lastD, 'd');
+        updateDatePickerPreview();
+      });
+    }
+
+    function rebuildDayWheelIfNeeded() {
+      const maxD = daysInMonth(dpState.y, dpState.m);
+      const dayEl = document.getElementById('dpDayList');
+      if (!dayEl || dayEl.children.length === maxD) return;
+      if (dpState.d > maxD) dpState.d = maxD;
+      dpState.lastD = dpState.d - 1;
+      const days = [];
+      for (let d = 1; d <= maxD; d++) days.push({ val: d, label: `${d}일` });
+      buildDateWheelList(dayEl, days, dpState.lastD, 'd');
+    }
+
+    function handleDateWheelScroll(part, el) {
+      if (el._syncGuardUntil && performance.now() < el._syncGuardUntil) return;
+      const maxIdx = el.children.length - 1;
+      if (maxIdx < 0) return;
+      const idx = Math.max(0, Math.min(maxIdx, Math.round(el.scrollTop / DP_ITEM_H)));
+      if (part === 'y' && idx !== dpState.lastY) {
+        const up = idx > dpState.lastY;
+        dpState.lastY = idx;
+        dpState.y = DP_MIN_YEAR + idx;
+        highlightDateWheel(el, idx);
+        rebuildDayWheelIfNeeded();
+        updateDatePickerPreview();
+        triggerHaptic(6); playTick(up);
+      } else if (part === 'm' && idx !== dpState.lastM) {
+        const up = idx > dpState.lastM;
+        dpState.lastM = idx;
+        dpState.m = idx + 1;
+        highlightDateWheel(el, idx);
+        rebuildDayWheelIfNeeded();
+        updateDatePickerPreview();
+        triggerHaptic(6); playTick(up);
+      } else if (part === 'd' && idx !== dpState.lastD) {
+        const up = idx > dpState.lastD;
+        dpState.lastD = idx;
+        dpState.d = idx + 1;
+        highlightDateWheel(el, idx);
+        updateDatePickerPreview();
+        triggerHaptic(6); playTick(up);
+      }
+    }
+
+    function pickDateWheelIdx(part, idx) {
+      const el = document.getElementById(part === 'y' ? 'dpYearList' : (part === 'm' ? 'dpMonthList' : 'dpDayList'));
+      if (!el) return;
+      if (part === 'y') { dpState.lastY = idx; dpState.y = DP_MIN_YEAR + idx; }
+      else if (part === 'm') { dpState.lastM = idx; dpState.m = idx + 1; }
+      else { dpState.lastD = idx; dpState.d = idx + 1; }
+      el.scrollTo({ top: idx * DP_ITEM_H, behavior: 'auto' });
+      highlightDateWheel(el, idx);
+      if (part !== 'd') rebuildDayWheelIfNeeded();
+      updateDatePickerPreview();
+      triggerHaptic(10); playTick(true);
+    }
+
+    function clearDateScrollPicker() {
+      const inputId = dpState.kind === 'roast' ? 'beanRoastDate' : 'beanPackageDate';
+      const el = document.getElementById(inputId);
+      if (el) el.value = '';
+      syncBeanDateDisplays();
+      triggerHaptic(12); playTick(false);
+      closeModal('datePickerModal');
+    }
+
+    function confirmDateScrollPicker() {
+      const inputId = dpState.kind === 'roast' ? 'beanRoastDate' : 'beanPackageDate';
+      const iso = `${dpState.y}-${String(dpState.m).padStart(2, '0')}-${String(dpState.d).padStart(2, '0')}`;
+      const el = document.getElementById(inputId);
+      if (el) el.value = iso;
+      syncBeanDateDisplays();
+      triggerHaptic(16); playTick(true);
+      closeModal('datePickerModal');
+    }
+
+    function syncBeanPackDisplays() {
+      const hVal = Math.max(0, Math.round(Number(document.getElementById('beanPacksHot')?.value) || 0));
+      const iVal = Math.max(0, Math.round(Number(document.getElementById('beanPacksIce')?.value) || 0));
+      const hDisp = document.getElementById('beanPacksHotDisplay');
+      const iDisp = document.getElementById('beanPacksIceDisplay');
+      if (hDisp) hDisp.innerHTML = `${hVal}<span class="text-[11px] font-bold text-muted ml-0.5">팩</span>`;
+      if (iDisp) iDisp.innerHTML = `${iVal}<span class="text-[11px] font-bold text-muted ml-0.5">팩</span>`;
+    }
+
+    function adjustRecipeParam(kind, delta) {
+      if (kind === 'dose') {
+        const el = document.getElementById('recDose');
+        const next = Math.max(5, Math.min(60, Math.round(((Number(el.value) || 17) + delta) * 2) / 2));
+        el.value = next;
+      } else if (kind === 'bypass') {
+        const el = document.getElementById('recBypass');
+        const next = Math.max(0, Math.min(300, Math.round((Number(el.value) || 0) + delta)));
+        el.value = next;
+      } else if (kind === 'tds') {
+        const el = document.getElementById('recTargetTds');
+        const next = Math.max(0.5, Math.min(2.5, Math.round(((Number(el.value) || 1.38) + delta) * 100) / 100));
+        el.value = next;
+      }
+      syncRecipeParamDisplays();
+      triggerHaptic(8);
+      playTick(delta > 0);
+    }
+
+    function refreshStepAddedBadges() {
+      const rows = Array.from(document.querySelectorAll('#recipeStepsEditor > div'));
+      let prev = 0;
+      rows.forEach(row => {
+        const target = Number(row.querySelector('.step-target')?.value) || 0;
+        const added = Math.max(0, target - prev);
+        prev = target;
+        const badge = row.querySelector('.step-added-badge');
+        if (badge) badge.textContent = `+${added}g 추가`;
+      });
+    }
+
+    function adjustStepTime(btn, deltaSec) {
+      const card = btn.closest('[data-step-card]');
+      if (!card) return;
+      const input = card.querySelector('.step-sec');
+      const disp = card.querySelector('.step-sec-display');
+      const cur = Number(input.value) || 0;
+      const next = Math.max(0, Math.min(300, cur + deltaSec));
+      input.value = next;
+      if (disp) disp.textContent = formatMmSsShort(next);
+      syncStepMiniWheel(card, 'sec', next, true);
+      triggerHaptic(8);
+      playTick(deltaSec > 0);
+    }
+
+    function adjustStepWeight(btn, deltaG) {
+      const card = btn.closest('[data-step-card]');
+      if (!card) return;
+      const input = card.querySelector('.step-target');
+      const disp = card.querySelector('.step-target-display');
+      const cur = Number(input.value) || 0;
+      const next = Math.max(0, Math.min(500, cur + deltaG));
+      input.value = next;
+      if (disp) disp.textContent = `${next}g`;
+      syncStepMiniWheel(card, 'weight', next, true);
+      refreshStepAddedBadges();
+      triggerHaptic(8);
+      playTick(deltaG > 0);
+    }
+
+    function removeStepCard(btn) {
+      const card = btn.closest('[data-step-card]');
+      if (!card) return;
+      triggerHaptic(10);
+      playTick(false);
+      card.remove();
+      refreshStepAddedBadges();
+    }
+
+    // Unified Mini Vertical Snap-Scroll Wheels for step cards (time 0..300s, weight 0..500g)
+    const STEP_WHEEL_ITEM_H = 34;
+
+    function buildStepMiniWheel(card, kind) {
+      const list = card.querySelector(kind === 'sec' ? '.step-sec-wheel' : '.step-weight-wheel');
+      if (!list || list.dataset.built === '1') return;
+      const maxVal = kind === 'sec' ? 300 : 500;
+      let items = '';
+      for (let v = 0; v <= maxVal; v++) {
+        const label = kind === 'sec' ? formatMmSsShort(v) : `${v}<span class="text-[10px] font-bold text-muted/70 ml-0.5">g</span>`;
+        items += `<button type="button" data-val="${v}" onclick="pickStepWheelVal(this, '${kind}', ${v})" class="snap-center w-full h-[34px] flex items-center justify-center font-mono tabular text-[15px] font-bold text-muted/40">${label}</button>`;
+      }
+      list.innerHTML = items;
+      list.dataset.built = '1';
+      list.dataset.lastIdx = '-1';
+      const cur = Number(card.querySelector(kind === 'sec' ? '.step-sec' : '.step-target')?.value) || 0;
+      syncStepMiniWheel(card, kind, cur, true);
+    }
+
+    function highlightStepMiniWheel(list, activeIdx) {
+      if (!list) return;
+      const prevIdx = Number(list.dataset.prevHl ?? -1);
+      if (prevIdx >= 0 && list.children[prevIdx]) {
+        const p = list.children[prevIdx];
+        p.classList.remove('text-ink');
+        p.classList.add('text-muted/40');
+      }
+      if (activeIdx >= 0 && list.children[activeIdx]) {
+        const a = list.children[activeIdx];
+        a.classList.remove('text-muted/40');
+        a.classList.add('text-ink');
+      }
+      list.dataset.prevHl = String(activeIdx);
+    }
+
+    function syncStepMiniWheel(card, kind, val, instant = true) {
+      const list = card.querySelector(kind === 'sec' ? '.step-sec-wheel' : '.step-weight-wheel');
+      if (!list || list.dataset.built !== '1') return;
+      const maxVal = kind === 'sec' ? 300 : 500;
+      const idx = Math.max(0, Math.min(maxVal, Math.round(val)));
+      list.dataset.lastIdx = String(idx);
+      list._syncGuardUntil = performance.now() + 260;
+      list.scrollTop = idx * STEP_WHEEL_ITEM_H;
+      highlightStepMiniWheel(list, idx);
+    }
+
+    function handleStepMiniWheelScroll(el, kind) {
+      if (el._syncGuardUntil && performance.now() < el._syncGuardUntil) return;
+      const maxVal = kind === 'sec' ? 300 : 500;
+      const idx = Math.max(0, Math.min(maxVal, Math.round(el.scrollTop / STEP_WHEEL_ITEM_H)));
+      const last = Number(el.dataset.lastIdx ?? -1);
+      if (idx !== last) {
+        const dirUp = idx > last;
+        el.dataset.lastIdx = String(idx);
+        const card = el.closest('[data-step-card]');
+        if (card) {
+          const input = card.querySelector(kind === 'sec' ? '.step-sec' : '.step-target');
+          const disp = card.querySelector(kind === 'sec' ? '.step-sec-display' : '.step-target-display');
+          if (input) input.value = idx;
+          if (disp) disp.textContent = kind === 'sec' ? formatMmSsShort(idx) : `${idx}g`;
+          if (kind === 'weight') refreshStepAddedBadges();
+        }
+        highlightStepMiniWheel(el, idx);
+        triggerHaptic(6);
+        playTick(dirUp);
+      }
+    }
+
+    function pickStepWheelVal(btn, kind, val) {
+      const card = btn.closest('[data-step-card]');
+      if (!card) return;
+      const input = card.querySelector(kind === 'sec' ? '.step-sec' : '.step-target');
+      const disp = card.querySelector(kind === 'sec' ? '.step-sec-display' : '.step-target-display');
+      if (input) input.value = val;
+      if (disp) disp.textContent = kind === 'sec' ? formatMmSsShort(val) : `${val}g`;
+      if (kind === 'weight') refreshStepAddedBadges();
+      syncStepMiniWheel(card, kind, val, true);
+      triggerHaptic(10);
+      playTick(true);
+    }
+
+    function toggleStepFineDrawer(btn, kind) {
+      const card = btn.closest('[data-step-card]');
+      if (!card) return;
+      const drawer = card.querySelector(kind === 'sec' ? '.step-sec-drawer' : '.step-weight-drawer');
+      if (!drawer) return;
+      const isOpen = drawer.dataset.open === '1';
+      const next = !isOpen;
+      drawer.dataset.open = next ? '1' : '0';
+      drawer.style.gridTemplateRows = next ? '1fr' : '0fr';
+      drawer.style.opacity = next ? '1' : '0';
+      drawer.style.pointerEvents = next ? 'auto' : 'none';
+      const hint = btn.querySelector('.step-fine-hint');
+      if (hint) hint.textContent = next ? '닫기 ▴' : '스크롤 ▾';
+      if (next) {
+        requestAnimationFrame(() => {
+          buildStepMiniWheel(card, kind);
+          const cur = Number(card.querySelector(kind === 'sec' ? '.step-sec' : '.step-target')?.value) || 0;
+          syncStepMiniWheel(card, kind, cur, true);
+        });
+        setTimeout(() => {
+          if (drawer.dataset.open === '1') {
+            const cur = Number(card.querySelector(kind === 'sec' ? '.step-sec' : '.step-target')?.value) || 0;
+            syncStepMiniWheel(card, kind, cur, true);
+          }
+        }, 280);
+      }
+      triggerHaptic(10);
+      playTick(next);
+    }
+
+    function addRecipeStepRow(label = '', startSec = null, targetWeight = null) {
       const editor = document.getElementById('recipeStepsEditor');
       const idx = editor.children.length;
+      const prevRow = editor.lastElementChild;
+      const prevSec = prevRow ? (Number(prevRow.querySelector('.step-sec')?.value) || 0) : -35;
+      const prevW = prevRow ? (Number(prevRow.querySelector('.step-target')?.value) || 0) : 0;
+
+      const sVal = startSec !== null ? Number(startSec) : Math.max(0, prevSec + 35);
+      const wVal = targetWeight !== null ? Number(targetWeight) : (prevW ? prevW + 60 : 50);
+      const lVal = label || (idx === 0 ? 'Blooming' : `${idx}차`);
+
       const div = document.createElement('div');
-      div.className = 'grid grid-cols-12 gap-1.5 items-center';
+      div.setAttribute('data-step-card', '1');
+      div.className = 'rounded-2xl bg-bg border border-borderline p-3 space-y-2.5 select-none';
       div.innerHTML = `
-        <input class="step-label col-span-4 h-10 rounded-lg bg-bg border border-borderline px-2.5 text-xs text-ink" placeholder="단계명" value="${label || `${idx}차`}" required />
-        <input class="step-sec col-span-3 h-10 rounded-lg bg-bg border border-borderline px-2.5 text-xs text-ink tabular" type="number" min="0" placeholder="초" value="${startSec}" required />
-        <input class="step-target col-span-4 h-10 rounded-lg bg-bg border border-borderline px-2.5 text-xs text-ink tabular" type="number" min="1" placeholder="누적g" value="${targetWeight}" required />
-        <button type="button" onclick="this.parentElement.remove()" class="col-span-1 h-10 rounded-lg bg-elevated text-muted hover:text-alertred text-xs font-bold">×</button>
+        <div class="flex items-center justify-between gap-2">
+          <input class="step-label flex-1 min-w-0 h-9 rounded-xl bg-surface border border-borderline px-3 text-sm font-bold text-ink outline-none focus:border-ink/40" placeholder="단계명" value="${lVal}" required />
+          <span class="step-added-badge w-[90px] h-8 inline-flex items-center justify-center whitespace-nowrap tabular shrink-0 px-1.5 rounded-lg bg-elevated border border-borderline/60 text-[12px] font-mono font-bold text-ink">+0g 추가</span>
+          <button type="button" onclick="removeStepCard(this)" class="w-9 h-9 rounded-xl bg-elevated text-muted hover:text-alertred text-sm font-bold shrink-0">×</button>
+        </div>
+        <div class="grid grid-cols-1 gap-2">
+          <div class="rounded-xl bg-surface/70 border border-borderline/70 px-2.5 py-1.5 space-y-0">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[11px] font-semibold text-muted shrink-0 w-9">시간</span>
+              <input class="step-sec" type="hidden" value="${sVal}" />
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="adjustStepTime(this, -5)" class="h-8 px-2.5 rounded-lg bg-elevated border border-borderline text-[10px] font-mono font-bold text-muted active:scale-[0.94] transition">-5</button>
+                <button type="button" onclick="adjustStepTime(this, -1)" class="w-8 h-8 rounded-lg bg-elevated border border-borderline text-sm font-bold text-ink active:scale-[0.94] transition">-</button>
+                <button type="button" onclick="toggleStepFineDrawer(this, 'sec')" class="min-w-[66px] px-1.5 py-1 rounded-xl bg-bg/80 border border-borderline/70 hover:border-ink/40 active:scale-[0.96] transition flex flex-col items-center justify-center">
+                  <span class="step-sec-display font-mono tabular text-[15px] font-extrabold text-ink leading-tight">${formatMmSsShort(sVal)}</span>
+                  <span class="step-fine-hint text-[8px] font-semibold text-muted/75 leading-none">스크롤 ▾</span>
+                </button>
+                <button type="button" onclick="adjustStepTime(this, 1)" class="w-8 h-8 rounded-lg bg-elevated border border-borderline text-sm font-bold text-ink active:scale-[0.94] transition">+</button>
+                <button type="button" onclick="adjustStepTime(this, 5)" class="h-8 px-2.5 rounded-lg bg-elevated border border-borderline text-[10px] font-mono font-bold text-muted active:scale-[0.94] transition">+5</button>
+              </div>
+            </div>
+            <div class="step-sec-drawer grid transition-[grid-template-rows,opacity] duration-250 ease-out" data-open="0" style="grid-template-rows: 0fr; opacity: 0; pointer-events: none;">
+              <div class="overflow-hidden">
+                <div class="pt-2 mt-1.5 border-t border-borderline/50">
+                  <div class="relative h-[136px] w-full rounded-xl bg-bg border border-borderline/80 overflow-hidden select-none">
+                    <div class="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 h-[34px] rounded-lg bg-elevated/70 border border-borderline/80 z-0"></div>
+                    <div class="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-bg to-transparent z-10"></div>
+                    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-bg to-transparent z-10"></div>
+                    <div onscroll="handleStepMiniWheelScroll(this, 'sec')" class="step-sec-wheel relative z-10 h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-mandatory py-[51px]" style="scrollbar-width: none; -webkit-overflow-scrolling: touch;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="rounded-xl bg-surface/70 border border-borderline/70 px-2.5 py-1.5 space-y-0">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[11px] font-semibold text-muted shrink-0 w-9">누적</span>
+              <input class="step-target" type="hidden" value="${wVal}" />
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="adjustStepWeight(this, -10)" class="h-8 px-2 rounded-lg bg-elevated border border-borderline text-[10px] font-mono font-bold text-muted active:scale-[0.94] transition">-10</button>
+                <button type="button" onclick="adjustStepWeight(this, -1)" class="w-8 h-8 rounded-lg bg-elevated border border-borderline text-sm font-bold text-ink active:scale-[0.94] transition">-</button>
+                <button type="button" onclick="toggleStepFineDrawer(this, 'weight')" class="min-w-[66px] px-1.5 py-1 rounded-xl bg-bg/80 border border-borderline/70 hover:border-ink/40 active:scale-[0.96] transition flex flex-col items-center justify-center">
+                  <span class="step-target-display font-mono tabular text-[15px] font-extrabold text-ink leading-tight">${wVal}g</span>
+                  <span class="step-fine-hint text-[8px] font-semibold text-muted/75 leading-none">스크롤 ▾</span>
+                </button>
+                <button type="button" onclick="adjustStepWeight(this, 1)" class="w-8 h-8 rounded-lg bg-elevated border border-borderline text-sm font-bold text-ink active:scale-[0.94] transition">+</button>
+                <button type="button" onclick="adjustStepWeight(this, 10)" class="h-8 px-2 rounded-lg bg-elevated border border-borderline text-[10px] font-mono font-bold text-muted active:scale-[0.94] transition">+10</button>
+              </div>
+            </div>
+            <div class="step-weight-drawer grid transition-[grid-template-rows,opacity] duration-250 ease-out" data-open="0" style="grid-template-rows: 0fr; opacity: 0; pointer-events: none;">
+              <div class="overflow-hidden">
+                <div class="pt-2 mt-1.5 border-t border-borderline/50">
+                  <div class="relative h-[136px] w-full rounded-xl bg-bg border border-borderline/80 overflow-hidden select-none">
+                    <div class="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 h-[34px] rounded-lg bg-elevated/70 border border-borderline/80 z-0"></div>
+                    <div class="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-bg to-transparent z-10"></div>
+                    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-bg to-transparent z-10"></div>
+                    <div onscroll="handleStepMiniWheelScroll(this, 'weight')" class="step-weight-wheel relative z-10 h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-mandatory py-[51px]" style="scrollbar-width: none; -webkit-overflow-scrolling: touch;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       `;
       editor.appendChild(div);
+      refreshStepAddedBadges();
     }
 
     function saveRecipeInternal() {
@@ -3531,7 +4636,6 @@ export interface ScaleAdapter {
     function openRecipeDetailModal(id) {
       const rec = state.recipes.find(r => r.id === id);
       if (!rec) return;
-      const bean = state.beans.find(b => b.id === rec.beanId);
       const folders = ensureFoldersList();
       const folder = folders.find(f => f.id === rec.folderId);
       const tType = inferTempType(rec);
@@ -3545,30 +4649,46 @@ export interface ScaleAdapter {
       document.getElementById('rdTitle').textContent = rec.name;
       document.getElementById('rdSubtitle').textContent = `${rec.grindSetting || '분쇄도 미입력'}${rec.bypassWater ? ` · 바이패스 +${rec.bypassWater}g` : ''}`;
 
-      document.getElementById('rdSpecs').innerHTML = `
-        <div><p class="text-[10px] text-muted">투입량</p><p class="text-sm font-mono font-bold tabular text-ink mt-0.5">${rec.dose}g</p></div>
-        <div><p class="text-[10px] text-muted">총 물량</p><p class="text-sm font-mono font-bold tabular text-ink mt-0.5">${total}g</p></div>
-        <div><p class="text-[10px] text-muted">물 온도</p><p class="text-sm font-mono font-bold tabular text-ink mt-0.5">${rec.waterTemp}°C</p></div>
-        <div><p class="text-[10px] text-muted">목표 TDS</p><p class="text-sm font-mono font-bold tabular text-ink mt-0.5">${rec.targetTds}%</p></div>
-      `;
+      const rdSpecsEl = document.getElementById('rdSpecs');
+      const showIce = tType === 'ice' && Number(rec.bypassWater) > 0;
+      if (rdSpecsEl) {
+        rdSpecsEl.className = `grid ${showIce ? 'grid-cols-5' : 'grid-cols-4'} gap-1.5 text-center bg-surface rounded-2xl p-3.5 sm:p-4 border border-borderline`;
+        rdSpecsEl.innerHTML = `
+          <div><p class="text-[10px] text-muted">투입량</p><p class="text-sm font-mono font-bold tabular text-ink mt-0.5">${rec.dose}g</p></div>
+          <div><p class="text-[10px] text-muted">총 물량</p><p class="text-sm font-mono font-bold tabular text-ink mt-0.5">${total}g</p></div>
+          ${showIce ? `<div><p class="text-[10px] font-bold text-[#3B6E8C]">얼음</p><p class="text-sm font-mono font-extrabold tabular text-[#3B6E8C] mt-0.5">${rec.bypassWater}g</p></div>` : ''}
+          <div><p class="text-[10px] text-muted">물 온도</p><p class="text-sm font-mono font-bold tabular text-ink mt-0.5">${rec.waterTemp}°C</p></div>
+          <div><p class="text-[10px] text-muted">목표 TDS</p><p class="text-sm font-mono font-bold tabular text-ink mt-0.5">${rec.targetTds}%</p></div>
+        `;
+      }
 
-      document.getElementById('rdBeanBox').innerHTML = bean
-        ? `<div class="flex justify-between"><span class="text-muted">연결 원두</span><span class="font-bold text-ink">${bean.name}</span></div>
-           <div class="flex justify-between"><span class="text-muted">로스터리</span><span class="text-ink">${bean.roastery}</span></div>
-           <div class="flex justify-between"><span class="text-muted">노트</span><span class="text-ink">${(bean.tastingNotes || []).join(', ') || '-'}</span></div>`
-        : `<p class="text-muted text-center">연결된 원두가 없습니다.</p>`;
+      const rdBeanBox = document.getElementById('rdBeanBox');
+      if (rdBeanBox) {
+        rdBeanBox.innerHTML = `
+          <div class="flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-muted">분쇄도 환산</p>
+              <p class="text-sm font-bold text-ink truncate mt-0.5">${rec.grindSetting || '분쇄도 미입력'}</p>
+            </div>
+            <button type="button" onclick="openGrindConvertModal('${rec.id}')" class="shrink-0 h-10 px-3.5 rounded-xl bg-ink text-[color:var(--c-btn-ink)] text-xs font-extrabold flex items-center gap-1.5 active:scale-[0.97] transition">
+              <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+              <span>다른 그라인더</span>
+            </button>
+          </div>`;
+      }
 
       document.getElementById('rdStepsBox').innerHTML =
-        `<div class="text-[10px] font-bold tracking-wider text-muted uppercase pt-1 pb-1.5">전체 푸어 타임라인</div>` +
+        `<div class="text-xs font-extrabold tracking-widest text-muted uppercase pt-1 pb-2.5">전체 푸어 타임라인</div>` +
         (rec.steps || []).map(st => `
-          <div class="flex items-center justify-between py-2 border-t border-borderline/50 text-xs tabular">
-            <div class="flex items-center gap-2.5">
-              <span class="font-bold text-ink min-w-[40px]">${st.label}</span>
-              <span class="font-mono text-muted">${formatTime(st.startSec)}</span>
+          <div class="flex items-center justify-between py-3.5 sm:py-4 border-t border-borderline/60 tabular gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-lg sm:text-xl font-extrabold text-ink w-[96px] sm:w-[112px] shrink-0 truncate">${st.label}</span>
+              <span class="text-base sm:text-lg font-mono font-bold text-muted shrink-0">${formatTime(st.startSec)}</span>
             </div>
-            <div class="font-mono">
-              <span class="text-muted">+${st.addedWeight}g</span>
-              <span class="text-ink font-bold ml-2">→ ${st.targetWeight}g</span>
+            <div class="font-mono shrink-0 flex items-center justify-end whitespace-nowrap">
+              <span class="text-sm sm:text-base text-muted inline-block w-[52px] sm:w-[62px] text-right">+${st.addedWeight}g</span>
+              <span class="text-base sm:text-lg text-muted inline-block w-[20px] text-center mx-1">→</span>
+              <span class="text-lg sm:text-xl text-ink font-extrabold inline-block w-[56px] sm:w-[66px] text-right">${st.targetWeight}g</span>
             </div>
           </div>
         `).join('');
@@ -3738,7 +4858,7 @@ export interface ScaleAdapter {
         <div class="rounded-2xl bg-surface border border-borderline p-4 space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <p class="text-[11px] font-bold text-amberbrew">${b.roastery} · ${b.roastDate || '로스팅일 미입력'}</p>
+              <p class="text-[11px] font-bold text-amberbrew">${b.roastery} · 로스팅 ${b.roastDate || '미입력'}${b.packageDate ? ` · 패키징 ${b.packageDate}` : ''}</p>
               <h3 class="text-base font-bold text-ink mt-0.5 truncate">${b.name}</h3>
               <p class="text-xs text-muted truncate">${b.origin} · ${b.process}</p>
             </div>
@@ -3802,47 +4922,270 @@ export interface ScaleAdapter {
       }
     }
 
+    const BEAN_ATTR_CATALOG = {
+      origin: {
+        '아프리카': ['에티오피아', '케냐', '르완다', '부룬디', '탄자니아', '우간다'],
+        '중남미': ['콜롬비아', '브라질', '과테말라', '코스타리카', '파나마', '온두라스', '페루', '엘살바도르', '멕시코', '니카라과'],
+        '아시아 · 기타': ['인도네시아', '예멘', '베트남', '인도', '파푸아뉴기니', '중국 윈난', '블렌드']
+      },
+      variety: {
+        '에티오피아 · 전통': ['헤이룸', '74110', '74112', '74158', '쿠루메', '데가'],
+        '게이샤 · 스페셜티': ['게이샤', '핑버번', '시드라', '유게니오이데스', 'Wush Wush', 'SL28', 'SL34', '파카마라'],
+        '버번 · 티피카 · 카투라': ['버번', '레드 버번', '옐로우 버번', '티피카', '카투라', '카투아이', '문도 노보', '비야 사르치', '파카스'],
+        '하이브리드 · 기타': ['카스티요', '콜롬비아', '카티모르', 'Rume Sudan', '기타 품종']
+      },
+      process: {
+        '클래식 가공': ['워시드', '내추럴', '허니', '옐로우 허니', '레드 허니', '블랙 허니', '세미 워시드', '펄프드 내추럴'],
+        '발효 · 스페셜티': ['무산소 발효 워시드', '무산소 발효 내추럴', '무산소 허니', '카보닉 메서레이션', '더블 애너로빅', '열충격', '효모 발효', '코지 발효', '인퓨즈드'],
+        '디카페인 · 기타': ['슈가케인 디카페인', '스위스 워터 디카페인', 'CO2 디카페인', '웻헐드']
+      },
+      notes: {
+        '플로럴 · 아로마': ['자스민', '베르가못', '오렌지 블로섬', '아카시아', '장미', '히비스커스', '라벤더', '카모마일'],
+        '스톤 · 베리 · 과일': ['복숭아', '살구', '자두', '체리', '딸기', '블루베리', '라즈베리', '크랜베리', '청사과', '배', '청포도', '와이니'],
+        '시트러스 · 열대과일': ['레몬', '라임', '오렌지', '자몽', '유자', '패션프루트', '망고', '파인애플', '리치', '구아바', '멜론'],
+        '단맛 · 초콜릿 · 견과': ['꿀', '흑설탕', '카라멜', '바닐라', '밀크 초콜릿', '다크 초콜릿', '카카오', '아몬드', '헤이즐넛', '피칸', '마카다미아'],
+        '티 · 허브 · 기타': ['홍차', '얼그레이', '우롱차', '녹차', '레몬그라스', '민트', '시나몬', '크리미', '시럽 같은 바디']
+      }
+    };
+    let beanAttrState = { kind: 'origin', group: null, multiNotes: [] };
+
+    function splitOriginVariety(raw) {
+      const s = (raw || '').trim();
+      if (!s) return { origin: '', variety: '' };
+      const parts = s.split(/\s*[·\/]\s*/);
+      return { origin: (parts[0] || '').trim(), variety: parts.slice(1).join(' · ').trim() };
+    }
+
+    function syncBeanAttrDisplays() {
+      const oVal = document.getElementById('beanOriginOnly')?.value || '';
+      const vVal = document.getElementById('beanVarietyOnly')?.value || '';
+      const pVal = document.getElementById('beanProcess')?.value || '';
+      const nVal = document.getElementById('beanNotes')?.value || '';
+      const oTxt = document.getElementById('beanOriginOnlyText');
+      const vTxt = document.getElementById('beanVarietyOnlyText');
+      const pTxt = document.getElementById('beanProcessText');
+      const nTxt = document.getElementById('beanNotesText');
+      if (oTxt) oTxt.textContent = oVal || '선택하세요';
+      if (vTxt) vTxt.textContent = vVal || '선택하세요';
+      if (pTxt) pTxt.textContent = pVal || '선택하세요';
+      if (nTxt) nTxt.textContent = nVal || '노트를 선택하세요';
+    }
+
+    function openBeanAttrPicker(kind) {
+      triggerHaptic(12);
+      playTick(true);
+      beanAttrState.kind = kind;
+      beanAttrState.group = null;
+      if (kind === 'notes') {
+        const raw = document.getElementById('beanNotes')?.value || '';
+        beanAttrState.multiNotes = raw.split(',').map(s => s.trim()).filter(Boolean);
+      }
+      const inp = document.getElementById('beanAttrSearchInput');
+      if (inp) {
+        inp.value = '';
+        inp.placeholder = kind === 'notes' ? '노트 검색 또는 직접 추가...' : '검색 또는 직접 입력...';
+      }
+      renderBeanAttrPicker();
+      openModal('beanAttrPickerModal');
+    }
+
+    function beanAttrGoBack() {
+      triggerHaptic(10);
+      playTick(false);
+      beanAttrState.group = null;
+      renderBeanAttrPicker();
+    }
+
+    function selectBeanAttrGroup(g) {
+      triggerHaptic(12);
+      playTick(true);
+      beanAttrState.group = g;
+      renderBeanAttrPicker();
+    }
+
+    function pickBeanAttrItem(val) {
+      const k = beanAttrState.kind;
+      if (k === 'notes') {
+        const idx = beanAttrState.multiNotes.indexOf(val);
+        if (idx >= 0) beanAttrState.multiNotes.splice(idx, 1);
+        else beanAttrState.multiNotes.push(val);
+        triggerHaptic(10);
+        playTick(idx < 0);
+        renderBeanAttrPicker();
+        return;
+      }
+      const map = { origin: 'beanOriginOnly', variety: 'beanVarietyOnly', process: 'beanProcess' };
+      const el = document.getElementById(map[k]);
+      if (el) el.value = val;
+      syncBeanAttrDisplays();
+      triggerHaptic(14);
+      playTick(true);
+      closeModal('beanAttrPickerModal');
+    }
+
+    function confirmBeanAttrNotes() {
+      const el = document.getElementById('beanNotes');
+      if (el) el.value = beanAttrState.multiNotes.join(', ');
+      syncBeanAttrDisplays();
+      triggerHaptic(16);
+      playTick(true);
+      closeModal('beanAttrPickerModal');
+    }
+
+    function applyBeanAttrCustom() {
+      const val = (document.getElementById('beanAttrSearchInput')?.value || '').trim();
+      if (!val) return;
+      if (beanAttrState.kind === 'notes') {
+        if (!beanAttrState.multiNotes.includes(val)) beanAttrState.multiNotes.push(val);
+        document.getElementById('beanAttrSearchInput').value = '';
+        triggerHaptic(12);
+        playTick(true);
+        renderBeanAttrPicker();
+      } else {
+        pickBeanAttrItem(val);
+      }
+    }
+
+    function renderBeanAttrPicker() {
+      const k = beanAttrState.kind;
+      const titles = { origin: '원산지 선택', variety: '품종 선택', process: '가공법 선택', notes: '테이스팅 노트 선택' };
+      const catalog = BEAN_ATTR_CATALOG[k] || {};
+      const titleEl = document.getElementById('beanAttrTitle');
+      const subEl = document.getElementById('beanAttrSubtitle');
+      const backBtn = document.getElementById('beanAttrBackBtn');
+      const listEl = document.getElementById('beanAttrList');
+      const selBar = document.getElementById('beanAttrSelectedBar');
+      const doneBtn = document.getElementById('beanAttrDoneBtn');
+      const qRaw = (document.getElementById('beanAttrSearchInput')?.value || '').trim();
+      const q = qRaw.toLowerCase();
+      if (!listEl) return;
+
+      const isNotes = k === 'notes';
+      if (doneBtn) doneBtn.classList.toggle('hidden', !isNotes);
+      if (selBar) {
+        if (isNotes && beanAttrState.multiNotes.length) {
+          selBar.classList.remove('hidden');
+          selBar.innerHTML = beanAttrState.multiNotes.map(n => `
+            <button type="button" onclick="pickBeanAttrItem('${n.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-full bg-ink text-[color:var(--c-btn-ink)] text-[11px] font-bold flex items-center gap-1">
+              <span>${n}</span><span class="opacity-70">×</span>
+            </button>`).join('');
+        } else {
+          selBar.classList.add('hidden');
+          selBar.innerHTML = '';
+        }
+      }
+
+      const curVal = !isNotes ? (document.getElementById({ origin: 'beanOriginOnly', variety: 'beanVarietyOnly', process: 'beanProcess' }[k])?.value || '') : '';
+
+      if (!beanAttrState.group && q) {
+        if (titleEl) titleEl.textContent = titles[k];
+        if (subEl) subEl.textContent = `"${qRaw}" 검색 결과`;
+        if (backBtn) { backBtn.classList.add('hidden'); backBtn.classList.remove('inline-flex'); }
+        const matches = [];
+        Object.entries(catalog).forEach(([gLabel, items]) => {
+          items.forEach(it => {
+            if (it.toLowerCase().includes(q) || gLabel.toLowerCase().includes(q)) matches.push({ gLabel, it });
+          });
+        });
+        listEl.innerHTML = matches.length ? matches.map(({ gLabel, it }) => {
+          const active = isNotes ? beanAttrState.multiNotes.includes(it) : (curVal === it);
+          return `
+            <button type="button" onclick="pickBeanAttrItem('${it.replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border ${active ? 'border-ink' : 'border-borderline'} px-4 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
+              <div class="min-w-0">
+                <span class="text-sm font-bold text-ink block">${it}</span>
+                <span class="text-[10px] text-muted block mt-0.5">${gLabel}</span>
+              </div>
+              ${active ? '<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-ink text-[color:var(--c-btn-ink)]">선택됨</span>' : '<i data-lucide="check" class="w-4 h-4 text-muted/40 shrink-0"></i>'}
+            </button>`;
+        }).join('') : `<div class="py-8 text-center text-xs text-muted">검색 결과가 없습니다. 오른쪽 직접 적용으로 추가할 수 있습니다.</div>`;
+      } else if (!beanAttrState.group) {
+        if (titleEl) titleEl.textContent = titles[k];
+        if (subEl) subEl.textContent = isNotes ? '폴더를 눌러 여러 노트를 선택하세요' : '분류 폴더를 눌러 항목을 고르세요';
+        if (backBtn) { backBtn.classList.add('hidden'); backBtn.classList.remove('inline-flex'); }
+        listEl.innerHTML = Object.entries(catalog).map(([gLabel, items]) => `
+          <button type="button" onclick="selectBeanAttrGroup('${gLabel.replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border border-borderline px-3.5 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-elevated border border-borderline flex items-center justify-center text-ink shrink-0">
+                <i data-lucide="folder" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-ink truncate">${gLabel}</p>
+                <p class="text-[11px] text-muted truncate">${items.length}개 항목</p>
+              </div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-muted shrink-0"></i>
+          </button>`).join('');
+      } else {
+        const items = (catalog[beanAttrState.group] || []).filter(it => !q || it.toLowerCase().includes(q));
+        if (titleEl) titleEl.textContent = beanAttrState.group;
+        if (subEl) subEl.textContent = isNotes ? '눌러서 추가/해제 후 선택 완료를 누르세요' : '항목을 선택하세요';
+        if (backBtn) { backBtn.classList.remove('hidden'); backBtn.classList.add('inline-flex'); }
+        listEl.innerHTML = items.length ? items.map(it => {
+          const active = isNotes ? beanAttrState.multiNotes.includes(it) : (curVal === it);
+          return `
+            <button type="button" onclick="pickBeanAttrItem('${it.replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border ${active ? 'border-ink' : 'border-borderline'} px-4 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
+              <span class="text-sm font-bold text-ink">${it}</span>
+              ${active ? '<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-ink text-[color:var(--c-btn-ink)]">선택됨</span>' : '<i data-lucide="check" class="w-4 h-4 text-muted/40 shrink-0"></i>'}
+            </button>`;
+        }).join('') : `<div class="py-8 text-center text-xs text-muted">일치하는 항목이 없습니다.</div>`;
+      }
+      refreshIcons();
+    }
+
     function openBeanModal(id, prefill = null) {
       if (id) {
         const b = state.beans.find(x => x.id === id);
+        const ov = splitOriginVariety(b.origin);
         document.getElementById('beanModalTitle').textContent = '원두 정보 수정';
         document.getElementById('beanId').value = b.id;
         document.getElementById('beanName').value = b.name;
         document.getElementById('beanRoastery').value = b.roastery;
-        document.getElementById('beanOrigin').value = b.origin;
-        document.getElementById('beanProcess').value = b.process;
-        document.getElementById('beanRoastDate').value = b.roastDate;
+        document.getElementById('beanOriginOnly').value = ov.origin;
+        document.getElementById('beanVarietyOnly').value = ov.variety;
+        document.getElementById('beanProcess').value = b.process || '';
+        document.getElementById('beanRoastDate').value = b.roastDate || '';
+        document.getElementById('beanPackageDate').value = b.packageDate || '';
         document.getElementById('beanNotes').value = (b.tastingNotes || []).join(', ');
         document.getElementById('beanPacksHot').value = b.packsHot17g;
         document.getElementById('beanPacksIce').value = b.packsIce20g;
         document.getElementById('beanRinseNote').value = b.rinseNote || '';
       } else {
+        const ov = splitOriginVariety(prefill ? prefill.origin : '');
         document.getElementById('beanModalTitle').textContent = prefill ? '스캔 결과 확인 및 등록' : '새 원두 등록';
         document.getElementById('beanId').value = '';
         document.getElementById('beanName').value = prefill ? prefill.name : '';
         document.getElementById('beanRoastery').value = prefill ? prefill.roastery : '';
-        document.getElementById('beanOrigin').value = prefill ? prefill.origin : '';
+        document.getElementById('beanOriginOnly').value = ov.origin;
+        document.getElementById('beanVarietyOnly').value = ov.variety;
         document.getElementById('beanProcess').value = prefill ? prefill.process : '';
         document.getElementById('beanRoastDate').value = prefill ? prefill.roastDate : '2026-12-15';
+        document.getElementById('beanPackageDate').value = prefill && prefill.packageDate ? prefill.packageDate : '';
         document.getElementById('beanNotes').value = prefill ? prefill.notes : '';
         document.getElementById('beanPacksHot').value = 4;
         document.getElementById('beanPacksIce').value = 2;
         document.getElementById('beanRinseNote').value = '린싱 1g 포함';
       }
+      syncBeanAttrDisplays();
+      syncBeanPackDisplays();
+      syncBeanDateDisplays();
       openModal('beanModal');
     }
 
     function saveBean(e) {
       e.preventDefault();
       const id = document.getElementById('beanId').value || `bean-${Date.now()}`;
+      const oOnly = (document.getElementById('beanOriginOnly')?.value || '').trim();
+      const vOnly = (document.getElementById('beanVarietyOnly')?.value || '').trim();
+      const combinedOrigin = oOnly && vOnly ? `${oOnly} · ${vOnly}` : (oOnly || vOnly);
       const bean = {
         id,
         name: document.getElementById('beanName').value.trim(),
         roastery: document.getElementById('beanRoastery').value.trim(),
-        origin: document.getElementById('beanOrigin').value.trim(),
-        process: document.getElementById('beanProcess').value.trim(),
+        origin: combinedOrigin,
+        process: (document.getElementById('beanProcess')?.value || '').trim(),
         roastDate: document.getElementById('beanRoastDate').value,
-        tastingNotes: document.getElementById('beanNotes').value.split(',').map(s => s.trim()).filter(Boolean),
+        packageDate: document.getElementById('beanPackageDate').value,
+        tastingNotes: (document.getElementById('beanNotes')?.value || '').split(',').map(s => s.trim()).filter(Boolean),
         packsHot17g: Number(document.getElementById('beanPacksHot').value) || 0,
         packsIce20g: Number(document.getElementById('beanPacksIce').value) || 0,
         rinseNote: document.getElementById('beanRinseNote').value.trim()
@@ -3913,7 +5256,7 @@ export interface ScaleAdapter {
       bSel.innerHTML = state.beans.map(b => `<option value="${b.id}">${b.name} (${b.roastery})</option>`).join('');
       rSel.innerHTML = state.recipes.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
       if (rec) {
-        bSel.value = rec.beanId;
+        if (rec.beanId) bSel.value = rec.beanId;
         rSel.value = rec.id;
         document.getElementById('logDose').value = rec.dose;
       }
@@ -4153,6 +5496,11 @@ export interface ScaleAdapter {
     }
 
     function syncRecipePickerLabels() {
+      const fVal = document.getElementById('recFolderId')?.value || '';
+      const fObj = ensureFoldersList().find(f => f.id === fVal);
+      const fTxt = document.getElementById('recFolderDisplayText');
+      if (fTxt) fTxt.textContent = fObj ? fObj.name : '미분류';
+
       const dVal = document.getElementById('recDripper')?.value || '선택하세요';
       const gVal = document.getElementById('recGrind')?.value || '선택하세요';
       const dTxt = document.getElementById('recDripperDisplayText');
@@ -4211,6 +5559,153 @@ export interface ScaleAdapter {
 
     function getGrinderGuide(model) {
       return GRINDER_GUIDES[model] || { unit: '클릭', min: 1, max: 80, step: 1, def: 22, hint: '제조사 권장 푸어오버 범위에 맞춰 조절하세요' };
+    }
+
+    // Universal 0-100 Grind Index anchors (pour-over center & spread) for cross-grinder conversion
+    const GRINDER_SCALE_ANCHORS = {
+      'C40 MK4':        { fine: 6,   v60: 21,   coarse: 40 },
+      'C40 Red Clix':   { fine: 12,  v60: 42,   coarse: 80 },
+      'C60 Baracuda':   { fine: 8,   v60: 28,   coarse: 50 },
+      'X25 Trailmaster':{ fine: 6,   v60: 22,   coarse: 40 },
+      'ZP6 Special':    { fine: 1.5, v60: 4.8,  coarse: 8.5 },
+      'K-Ultra':        { fine: 3.9, v60: 7.7,  coarse: 10.0 },
+      'X-Ultra':        { fine: 0.3, v60: 1.5,  coarse: 3.0 },
+      'J-Ultra':        { fine: 0.5, v60: 2.3,  coarse: 4.2 },
+      'Q Air':          { fine: 0.8, v60: 2.0,  coarse: 3.0 },
+      'K6':             { fine: 30,  v60: 105,  coarse: 190 },
+      'C2':             { fine: 8,   v60: 18,   coarse: 32 },
+      'C3 / C3S':       { fine: 7,   v60: 16,   coarse: 30 },
+      'C3 ESP':         { fine: 8,   v60: 18,   coarse: 35 },
+      'Sculptor 064':   { fine: 0.7, v60: 3.4,  coarse: 11.3 },
+      'Sculptor 078':   { fine: 2.0, v60: 7.5,  coarse: 14.0 },
+      'Sculptor 078S':  { fine: 2.5, v60: 9.5,  coarse: 15.0 },
+      'Ode Gen 2':      { fine: 1.5, v60: 5.5,  coarse: 9.5 },
+      'Opus':           { fine: 1.2, v60: 6.3,  coarse: 9.5 },
+      'M47 Phoenix':    { fine: 1.2, v60: 3.5,  coarse: 5.2 },
+      'Pro Brewing':    { fine: 2.0, v60: 6.2,  coarse: 9.5 },
+      'Lagom Mini':     { fine: 6.3, v60: 21.2, coarse: 31.0 },
+      'Lagom P64':      { fine: 1.1, v60: 5.4,  coarse: 8.5 },
+      'VS3 Gen 2':      { fine: 2.1, v60: 9.0,  coarse: 15.0 },
+      'Niche Zero':     { fine: 12.8,v60: 40.0, coarse: 50.0 },
+      'DF54':           { fine: 17.7,v60: 55.0, coarse: 80.0 },
+      'DF64 Gen 2':     { fine: 15.0,v60: 55.0, coarse: 80.0 },
+      'Encore ESP':     { fine: 10,  v60: 25,   coarse: 38 },
+      'X54':            { fine: 3.1, v60: 20.0, coarse: 31.0 },
+      'Mini II':        { fine: 3,   v60: 8,    coarse: 14 }
+    };
+
+    const gcState = { index: 50, sourceModel: '', brandFilter: '전체', sourceStr: '' };
+
+    function detectModelAndValue(grindStr = '') {
+      const s = String(grindStr || '');
+      const low = s.toLowerCase();
+      // Shorthand alias map
+      const aliases = [
+        ['c40 red', 'C40 Red Clix'], ['red clix', 'C40 Red Clix'],
+        ['c40', 'C40 MK4'], ['c60', 'C60 Baracuda'], ['x25', 'X25 Trailmaster'],
+        ['zp6', 'ZP6 Special'], ['k-ultra', 'K-Ultra'], ['x-ultra', 'X-Ultra'], ['j-ultra', 'J-Ultra'], ['q air', 'Q Air'],
+        ['k6', 'K6'], ['064', 'Sculptor 064'], ['078s', 'Sculptor 078S'], ['078', 'Sculptor 078'],
+        ['c3 esp', 'C3 ESP'], ['c3', 'C3 / C3S'], ['c2', 'C2'],
+        ['ode', 'Ode Gen 2'], ['opus', 'Opus'], ['m47', 'M47 Phoenix'], ['pro brewing', 'Pro Brewing'],
+        ['lagom mini', 'Lagom Mini'], ['p64', 'Lagom P64'], ['vs3', 'VS3 Gen 2'], ['niche', 'Niche Zero'],
+        ['df54', 'DF54'], ['df64', 'DF64 Gen 2'], ['encore', 'Encore ESP'], ['x54', 'X54'], ['mini ii', 'Mini II']
+      ];
+      let model = 'C40 MK4';
+      for (const [k, m] of aliases) {
+        if (low.includes(k)) { model = m; break; }
+      }
+      const guide = getGrinderGuide(model);
+      const val = parseGrinderSettingNum(s, guide.def);
+      // Map value onto 0..100 index (V60 anchor = 50)
+      const anc = GRINDER_SCALE_ANCHORS[model] || { fine: 6, v60: 21, coarse: 40 };
+      let idx = 50;
+      if (val <= anc.v60) {
+        idx = 50 * ((val - anc.fine) / Math.max(0.01, anc.v60 - anc.fine));
+      } else {
+        idx = 50 + 50 * ((val - anc.v60) / Math.max(0.01, anc.coarse - anc.v60));
+      }
+      return { model, val, index: Math.max(0, Math.min(100, idx)) };
+    }
+
+    function valueFromGrindIndex(model, idx) {
+      const anc = GRINDER_SCALE_ANCHORS[model];
+      const guide = getGrinderGuide(model);
+      if (!anc) return guide.def;
+      const raw = idx <= 50
+        ? anc.fine + (idx / 50) * (anc.v60 - anc.fine)
+        : anc.v60 + ((idx - 50) / 50) * (anc.coarse - anc.v60);
+      const clamped = Math.max(guide.min, Math.min(guide.max, raw));
+      if (guide.dual) {
+        const iVal = Math.floor(clamped);
+        const per = guide.clicksPerInt || 10;
+        const dVal = Math.min(guide.decMax, Math.round((clamped - iVal) * per));
+        const total = iVal * per + dVal;
+        return { text: `${iVal}.${dVal}`, sub: `총 ${total}클릭` };
+      }
+      const stepped = Math.round(clamped / guide.step) * guide.step;
+      return { text: `${formatGrindVal(stepped, guide.step)} ${guide.unit}`, sub: '' };
+    }
+
+    function openGrindConvertModal(recipeId) {
+      const rec = state.recipes.find(r => r.id === recipeId);
+      if (!rec) return;
+      triggerHaptic(14);
+      playTick(true);
+      const detected = detectModelAndValue(rec.grindSetting || '');
+      gcState.index = detected.index;
+      gcState.sourceModel = detected.model;
+      gcState.sourceStr = rec.grindSetting || `${detected.model} · ${detected.val}`;
+      gcState.brandFilter = '전체';
+      const srcEl = document.getElementById('gcSourceLabel');
+      if (srcEl) srcEl.textContent = `기준: ${gcState.sourceStr} (인덱스 ${Math.round(gcState.index)}/100)`;
+      renderGrindConvertModal();
+      openModal('grindConvertModal');
+    }
+
+    function setGcBrandFilter(brand) {
+      triggerHaptic(8);
+      playTick(true);
+      gcState.brandFilter = brand;
+      renderGrindConvertModal();
+    }
+
+    function renderGrindConvertModal() {
+      const filterEl = document.getElementById('gcBrandFilters');
+      const listEl = document.getElementById('gcResultList');
+      if (!filterEl || !listEl) return;
+      const brandEntries = Object.entries(GEAR_CATALOG.grinder || {});
+      const shortBrands = ['전체', ...brandEntries.map(([b]) => shortBrandName(b))];
+      filterEl.innerHTML = shortBrands.map(b => `
+        <button type="button" onclick="setGcBrandFilter('${b.replace(/'/g, "\\'")}')" class="shrink-0 h-8 px-3 rounded-full text-[11px] font-bold border transition ${gcState.brandFilter === b ? 'bg-ink text-[color:var(--c-btn-ink)] border-ink' : 'bg-bg text-muted border-borderline'}">${b}</button>
+      `).join('');
+
+      const rows = [];
+      brandEntries.forEach(([brandLabel, models]) => {
+        const sBrand = shortBrandName(brandLabel);
+        if (gcState.brandFilter !== '전체' && gcState.brandFilter !== sBrand) return;
+        models.forEach(model => {
+          const isSrc = model === gcState.sourceModel;
+          const conv = valueFromGrindIndex(model, gcState.index);
+          const guide = getGrinderGuide(model);
+          rows.push(`
+            <div class="rounded-2xl bg-bg border ${isSrc ? 'border-ink' : 'border-borderline'} px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-mono font-bold text-muted uppercase">${sBrand}</span>
+                  ${isSrc ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-ink text-[color:var(--c-btn-ink)]">기준</span>' : ''}
+                </div>
+                <p class="text-sm font-bold text-ink truncate">${model}</p>
+                <p class="text-[10px] text-muted/80 truncate">${guide.hint}</p>
+              </div>
+              <div class="shrink-0 text-right">
+                <p class="font-sans tabular text-lg font-extrabold text-ink leading-none">${conv.text}</p>
+                ${conv.sub ? `<p class="text-[10px] font-mono text-muted mt-0.5">${conv.sub}</p>` : ''}
+              </div>
+            </div>
+          `);
+        });
+      });
+      listEl.innerHTML = rows.join('');
     }
 
     function formatGrindVal(val, step) {
@@ -4300,6 +5795,7 @@ export interface ScaleAdapter {
     }
 
     function handleDualWheelScroll(part, el) {
+      if (el._syncGuardUntil && performance.now() < el._syncGuardUntil) return;
       const guide = getGrinderGuide(gearPickerState.selectedModel);
       if (!guide.dual) return;
       const itemH = 36;
@@ -4334,7 +5830,7 @@ export interface ScaleAdapter {
       if (part === 'int') gearPickerState.dualInt = val;
       else gearPickerState.dualDec = val;
       syncDualDisplay();
-      syncDualWheelPositions(false);
+      syncDualWheelPositions(true);
       triggerHaptic(12);
       playTick(true);
     }
@@ -4384,18 +5880,53 @@ export interface ScaleAdapter {
 
     function openGearPicker(cat) {
       triggerHaptic(12);
+      playTick(true);
       gearPickerState.cat = cat;
       gearPickerState.selectedBrand = null;
       gearPickerState.selectedModel = null;
+      gearPickerState.wheelOpen = false;
       const customEl = document.getElementById('gearPickerCustomInput');
+      const clearBtn = document.getElementById('gearPickerSearchClearBtn');
+      const applyBtn = document.getElementById('gearPickerCustomApplyBtn');
       if (customEl) {
-        customEl.value = cat === 'dripper'
-          ? (document.getElementById('recDripper')?.value || '')
-          : (document.getElementById('recGrind')?.value || '');
-        customEl.placeholder = cat === 'dripper' ? '드리퍼명 직접 입력' : '예: C40 · 22클릭';
+        customEl.value = '';
+        customEl.placeholder = cat === 'folder'
+          ? '폴더 이름 검색...'
+          : (cat === 'dripper' ? '드리퍼·브랜드 검색...' : '그라인더·브랜드 검색...');
+      }
+      if (clearBtn) { clearBtn.classList.add('hidden'); clearBtn.classList.remove('flex'); }
+      if (applyBtn) {
+        applyBtn.classList.toggle('hidden', cat === 'folder');
       }
       renderGearPicker();
       openModal('gearPickerModal');
+    }
+
+    function handleGearPickerSearchInput() {
+      const val = document.getElementById('gearPickerCustomInput')?.value || '';
+      const clearBtn = document.getElementById('gearPickerSearchClearBtn');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !val);
+        clearBtn.classList.toggle('flex', Boolean(val));
+      }
+      renderGearPicker();
+    }
+
+    function clearGearPickerSearch() {
+      const el = document.getElementById('gearPickerCustomInput');
+      if (el) el.value = '';
+      handleGearPickerSearchInput();
+      triggerHaptic(8);
+      playTick(false);
+    }
+
+    function selectGearPickerFolder(folderId) {
+      triggerHaptic(14);
+      playTick(true);
+      const fInput = document.getElementById('recFolderId');
+      if (fInput) fInput.value = folderId || '';
+      syncRecipePickerLabels();
+      closeModal('gearPickerModal');
     }
 
     function gearPickerGoBack() {
@@ -4426,7 +5957,7 @@ export interface ScaleAdapter {
         } else {
           adjustDualGrind('dec', dir > 0 ? 1 : -1);
         }
-        if (gearPickerState.wheelOpen) syncDualWheelPositions(false);
+        if (gearPickerState.wheelOpen) syncDualWheelPositions(true);
         return;
       }
       const raw = gearPickerState.grinderVal + dir * guide.step;
@@ -4438,7 +5969,7 @@ export interface ScaleAdapter {
         playTick(dir > 0);
         const valEl = document.getElementById('gearPickerClickVal');
         if (valEl) valEl.textContent = formatGrindVal(next, guide.step);
-        if (gearPickerState.wheelOpen) syncGrindWheelPosition(false);
+        if (gearPickerState.wheelOpen) syncGrindWheelPosition(true);
       } else {
         triggerHaptic(8);
       }
@@ -4476,13 +6007,17 @@ export interface ScaleAdapter {
           if (dWrap) { dWrap.classList.remove('hidden'); dWrap.classList.add('flex'); }
           renderDualScrollWheels();
           setGrindWheelOpenState(true);
+          syncDualWheelPositions(true);
           requestAnimationFrame(() => syncDualWheelPositions(true));
+          setTimeout(() => { if (gearPickerState.wheelOpen) syncDualWheelPositions(true); }, 320);
         } else {
           if (sList) sList.classList.remove('hidden');
           if (dWrap) { dWrap.classList.add('hidden'); dWrap.classList.remove('flex'); }
           renderGrindScrollWheel();
           setGrindWheelOpenState(true);
+          syncGrindWheelPosition(true);
           requestAnimationFrame(() => syncGrindWheelPosition(true));
+          setTimeout(() => { if (gearPickerState.wheelOpen) syncGrindWheelPosition(true); }, 320);
         }
       } else {
         setGrindWheelOpenState(false);
@@ -4499,7 +6034,7 @@ export interface ScaleAdapter {
         const active = Math.abs(v - gearPickerState.grinderVal) < guide.step * 0.4;
         return `
           <button type="button" data-idx="${i}" onclick="pickGrindWheelIndex(${i})"
-            class="snap-center w-full h-9 flex items-center justify-center font-sans tabular text-base ${active ? 'font-extrabold text-ink' : 'font-medium text-muted/75'} transition-colors">
+            class="snap-center w-full h-9 flex items-center justify-center font-sans tabular text-base font-bold ${active ? 'text-ink' : 'text-muted/40'}">
             ${formatGrindVal(v, guide.step)}<span class="text-[11px] font-bold text-muted/70 ml-1">${guide.unit}</span>
           </button>
         `;
@@ -4518,7 +6053,8 @@ export interface ScaleAdapter {
       }
       gearPickerState.lastWheelIdx = bestIdx;
       const itemH = 36;
-      list.scrollTo({ top: bestIdx * itemH, behavior: instant ? 'auto' : 'smooth' });
+      list._syncGuardUntil = performance.now() + 260;
+      list.scrollTop = bestIdx * itemH;
       highlightGrindWheelItem(bestIdx);
     }
 
@@ -4528,14 +6064,13 @@ export interface ScaleAdapter {
       const buttons = list.children;
       for (let i = 0; i < buttons.length; i++) {
         const isAct = i === activeIdx;
-        buttons[i].classList.toggle('font-extrabold', isAct);
         buttons[i].classList.toggle('text-ink', isAct);
-        buttons[i].classList.toggle('font-medium', !isAct);
-        buttons[i].classList.toggle('text-muted/75', !isAct);
+        buttons[i].classList.toggle('text-muted/40', !isAct);
       }
     }
 
     function handleGrindWheelScroll(el) {
+      if (el._syncGuardUntil && performance.now() < el._syncGuardUntil) return;
       const vals = gearPickerState.wheelValues;
       if (!vals.length || !gearPickerState.selectedModel) return;
       const itemH = 36;
@@ -4563,7 +6098,7 @@ export interface ScaleAdapter {
       if (valEl) valEl.textContent = formatGrindVal(vals[idx], guide.step);
       triggerHaptic(12);
       playTick(true);
-      syncGrindWheelPosition(false);
+      syncGrindWheelPosition(true);
     }
 
     function selectGearPickerProduct(model) {
@@ -4645,6 +6180,43 @@ export interface ScaleAdapter {
       const grindBox = document.getElementById('gearPickerGrindBox');
       if (!listEl) return;
 
+      const qRaw = (document.getElementById('gearPickerCustomInput')?.value || '').trim();
+      const q = qRaw.toLowerCase();
+
+      // Folder picker mode
+      if (gearPickerState.cat === 'folder') {
+        if (titleEl) titleEl.textContent = '폴더 분류 선택';
+        if (subEl) subEl.textContent = '레시피를 보관할 폴더를 고르세요';
+        if (backBtn) { backBtn.classList.add('hidden'); backBtn.classList.remove('inline-flex'); }
+        listEl.classList.remove('hidden');
+        if (grindBox) grindBox.classList.add('hidden');
+        const curFid = document.getElementById('recFolderId')?.value || '';
+        const allItems = [{ id: '', name: '미분류', count: state.recipes.filter(r => !r.folderId).length }];
+        ensureFoldersList().forEach(f => {
+          allItems.push({ id: f.id, name: f.name, count: state.recipes.filter(r => r.folderId === f.id).length });
+        });
+        const filtered = q ? allItems.filter(it => it.name.toLowerCase().includes(q)) : allItems;
+        listEl.innerHTML = filtered.length ? filtered.map(it => {
+          const isActive = curFid === it.id;
+          return `
+            <button type="button" onclick="selectGearPickerFolder('${it.id.replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border ${isActive ? 'border-ink' : 'border-borderline'} px-3.5 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-elevated border border-borderline flex items-center justify-center text-ink shrink-0">
+                  <i data-lucide="folder" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-ink truncate">${it.name}</p>
+                  <p class="text-[11px] text-muted truncate">${it.count}개 레시피</p>
+                </div>
+              </div>
+              ${isActive ? '<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-ink text-[color:var(--c-btn-ink)]">선택됨</span>' : '<i data-lucide="check" class="w-4 h-4 text-muted/40 shrink-0"></i>'}
+            </button>
+          `;
+        }).join('') : `<div class="py-8 text-center text-xs text-muted">일치하는 폴더가 없습니다.</div>`;
+        refreshIcons();
+        return;
+      }
+
       const isDripper = gearPickerState.cat === 'dripper';
       const brands = GEAR_CATALOG[gearPickerState.cat] || {};
 
@@ -4693,31 +6265,64 @@ export interface ScaleAdapter {
       if (grindBox) grindBox.classList.add('hidden');
 
       if (!gearPickerState.selectedBrand) {
-        // Step 1: Brand folders
-        if (titleEl) titleEl.textContent = isDripper ? '드리퍼 선택' : '그라인더 선택';
-        if (subEl) subEl.textContent = '브랜드 폴더를 눌러 제품을 고르세요';
-        if (backBtn) { backBtn.classList.add('hidden'); backBtn.classList.remove('inline-flex'); }
-        listEl.innerHTML = Object.entries(brands).map(([brandLabel, models]) => {
-          const sampleNote = !isDripper && models[0] ? getGrinderGuide(models[0]).hint.split(' · ')[0] : '';
-          return `
-            <button type="button" onclick="selectGearPickerBrand('${brandLabel.replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border border-borderline px-3.5 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-elevated border border-borderline flex items-center justify-center text-ink shrink-0">
-                  <i data-lucide="folder" class="w-4 h-4"></i>
-                </div>
+        if (q) {
+          // Cross-brand live model search
+          if (titleEl) titleEl.textContent = isDripper ? '드리퍼 검색 결과' : '그라인더 검색 결과';
+          if (subEl) subEl.textContent = `"${qRaw}" 검색 결과`;
+          if (backBtn) { backBtn.classList.add('hidden'); backBtn.classList.remove('inline-flex'); }
+          const curVal = isDripper
+            ? (document.getElementById('recDripper')?.value || '')
+            : (document.getElementById('recGrind')?.value || '');
+          const matches = [];
+          Object.entries(brands).forEach(([brandLabel, models]) => {
+            models.forEach(m => {
+              if (m.toLowerCase().includes(q) || brandLabel.toLowerCase().includes(q)) {
+                matches.push({ brandLabel, m });
+              }
+            });
+          });
+          listEl.innerHTML = matches.length ? matches.map(({ brandLabel, m }) => {
+            const isActive = curVal.includes(m);
+            const guide = !isDripper ? getGrinderGuide(m) : null;
+            return `
+              <button type="button" onclick="gearPickerState.selectedBrand='${brandLabel.replace(/'/g, "\\'")}'; selectGearPickerProduct('${m.replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border ${isActive ? 'border-ink' : 'border-borderline'} px-4 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
                 <div class="min-w-0">
-                  <p class="text-sm font-bold text-ink truncate">${brandLabel}</p>
-                  <p class="text-[11px] text-muted truncate">${models.length}개 제품${sampleNote ? ' · ' + sampleNote : ''}</p>
+                  <span class="text-sm font-bold text-ink block">${m}</span>
+                  <span class="text-[10px] text-muted/85 block leading-snug mt-0.5">${brandLabel}${guide ? ' · ' + guide.hint : ''}</span>
                 </div>
-              </div>
-              <i data-lucide="chevron-right" class="w-4 h-4 text-muted shrink-0"></i>
-            </button>
-          `;
-        }).join('');
+                ${isActive
+                  ? '<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-ink text-[color:var(--c-btn-ink)]">선택됨</span>'
+                  : (isDripper ? '<i data-lucide="check" class="w-4 h-4 text-muted/40 shrink-0"></i>' : '<i data-lucide="chevron-right" class="w-4 h-4 text-muted shrink-0"></i>')}
+              </button>
+            `;
+          }).join('') : `<div class="py-8 text-center text-xs text-muted">검색 결과가 없습니다. 오른쪽 직접 적용으로 입력할 수 있습니다.</div>`;
+        } else {
+          // Step 1: Brand folders
+          if (titleEl) titleEl.textContent = isDripper ? '드리퍼 선택' : '그라인더 선택';
+          if (subEl) subEl.textContent = '브랜드 폴더를 눌러 제품을 고르세요';
+          if (backBtn) { backBtn.classList.add('hidden'); backBtn.classList.remove('inline-flex'); }
+          listEl.innerHTML = Object.entries(brands).map(([brandLabel, models]) => {
+            const sampleNote = !isDripper && models[0] ? getGrinderGuide(models[0]).hint.split(' · ')[0] : '';
+            return `
+              <button type="button" onclick="selectGearPickerBrand('${brandLabel.replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border border-borderline px-3.5 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-9 h-9 rounded-xl bg-elevated border border-borderline flex items-center justify-center text-ink shrink-0">
+                    <i data-lucide="folder" class="w-4 h-4"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold text-ink truncate">${brandLabel}</p>
+                    <p class="text-[11px] text-muted truncate">${models.length}개 제품${sampleNote ? ' · ' + sampleNote : ''}</p>
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-muted shrink-0"></i>
+              </button>
+            `;
+          }).join('');
+        }
       } else {
-        // Step 2: Models inside chosen brand (with tiny manufacturer range caption for grinders!)
+        // Step 2: Models inside chosen brand (filtered by search query if present)
         const b = gearPickerState.selectedBrand;
-        const models = brands[b] || [];
+        const models = (brands[b] || []).filter(m => !q || m.toLowerCase().includes(q) || b.toLowerCase().includes(q));
         if (titleEl) titleEl.textContent = b;
         if (subEl) subEl.textContent = isDripper ? '드리퍼 제품을 선택하세요' : '그라인더를 선택해 클릭수를 조절하세요';
         if (backBtn) {
@@ -4729,7 +6334,7 @@ export interface ScaleAdapter {
         const curVal = isDripper
           ? (document.getElementById('recDripper')?.value || '')
           : (document.getElementById('recGrind')?.value || '');
-        listEl.innerHTML = models.map(m => {
+        listEl.innerHTML = models.length ? models.map(m => {
           const isActive = curVal.includes(m);
           const guide = !isDripper ? getGrinderGuide(m) : null;
           return `
@@ -4743,13 +6348,42 @@ export interface ScaleAdapter {
                 : (isDripper ? '<i data-lucide="check" class="w-4 h-4 text-muted/40 shrink-0"></i>' : '<i data-lucide="chevron-right" class="w-4 h-4 text-muted shrink-0"></i>')}
             </button>
           `;
-        }).join('');
+        }).join('') : `<div class="py-8 text-center text-xs text-muted">일치하는 모델이 없습니다.</div>`;
       }
       refreshIcons();
     }
 
+    // Collapsible Water Temperature Dial toggle
+    let tempDialOpen = false;
+    function setTempDialOpenState(open) {
+      tempDialOpen = Boolean(open);
+      const outer = document.getElementById('tempDialOuter');
+      const hint = document.getElementById('recTempHint');
+      if (outer) {
+        outer.style.gridTemplateRows = tempDialOpen ? '1fr' : '0fr';
+        outer.style.opacity = tempDialOpen ? '1' : '0';
+        outer.style.transform = tempDialOpen ? 'translateY(0)' : 'translateY(-6px)';
+        outer.style.pointerEvents = tempDialOpen ? 'auto' : 'none';
+      }
+      if (hint) {
+        hint.textContent = tempDialOpen ? '다이얼 닫기 ▴' : '눌러서 다이얼 ▾';
+      }
+      if (tempDialOpen) {
+        requestAnimationFrame(() => {
+          buildTempDialRuler();
+          updateTempDialVisual(tempDialCurrent);
+        });
+      }
+    }
+
+    function toggleTempDial() {
+      setTempDialOpenState(!tempDialOpen);
+      triggerHaptic(12);
+      playTick(tempDialOpen);
+    }
+
     // Interactive Kettle-Style Temperature Ruler Dial (70 ~ 100 °C, integer 1°C, weighted inertia)
-    const TEMP_MIN = 70;
+    const TEMP_MIN = 40;
     const TEMP_MAX = 100;
     const TEMP_PX_PER_DEG = 19;
     let tempDialDrag = {
@@ -5235,6 +6869,14 @@ export interface ScaleAdapter {
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      // Migrate legacy '뜸' step label -> 'Blooming' in cached recipes
+      let migratedBloom = false;
+      (state.recipes || []).forEach(r => {
+        (r.steps || []).forEach(s => {
+          if (s.label === '뜸') { s.label = 'Blooming'; migratedBloom = true; }
+        });
+      });
+      if (migratedBloom) persistState();
       applyTheme(state.theme || 'yeezy-beige');
       restoreCustomFont();
       syncHeaderAndControls();
