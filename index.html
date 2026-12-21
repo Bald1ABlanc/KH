@@ -332,7 +332,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm font-bold tracking-wider text-ink">POUR</h1>
-            <span id="appVersionBadge" class="text-[9px] font-mono font-bold text-muted/75 tracking-tight -ml-1">v2.4.4</span>
+            <span id="appVersionBadge" class="text-[9px] font-mono font-bold text-muted/75 tracking-tight -ml-1">v2.4.6</span>
             <span id="headerModeBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-tealok/15 text-tealok border border-tealok/30">
               <span class="w-1.5 h-1.5 rounded-full bg-tealok"></span>
               <span id="headerModeText">시뮬레이션</span>
@@ -465,7 +465,7 @@
           </div>
 
           <!-- 2. 무게 (Weight - BIGGER STILL, ZERO CLIPPING) -->
-          <div id="brewWeightZone" onclick="handleFreeCenterTap()" class="my-0.5 sm:my-1.5 py-1 flex items-baseline justify-center w-full px-1 overflow-visible">
+          <div id="brewWeightZone" onclick="handleFreeCenterTap()" class="my-0.5 sm:my-1.5 py-1 flex items-baseline justify-center w-full max-w-full px-2 whitespace-nowrap overflow-hidden">
             <span id="hudWeight" class="font-mono tabular font-extrabold tracking-[-0.02em] text-ink leading-[0.96] inline-block font-sans" style="font-size: clamp(8.2rem, 40vw, 22rem);">0.0</span>
             <span class="font-bold text-amberbrew hud-shadow leading-[1.1] inline-block ml-1.5" style="font-size: clamp(2.3rem, 7.6vw, 4.8rem);">g</span>
           </div>
@@ -683,8 +683,15 @@
             <button type="button" onclick="setScaleMode('manual')" id="modeBtnManual" class="touch-btn rounded-xl border text-xs font-bold transition">수동 모드</button>
             <button type="button" onclick="setScaleMode('ble')" id="modeBtnBle" class="touch-btn rounded-xl border text-xs font-bold transition">BLE 저울</button>
           </div>
+          <button type="button" onclick="openModal('scaleFeaturesModal'); refreshIcons();" class="w-full h-10 rounded-xl bg-elevated border border-borderline text-xs font-bold text-ink flex items-center justify-between px-3 hover:border-ink/40 active:scale-[0.98] transition">
+            <span class="flex items-center gap-1.5">
+              <i data-lucide="list-checks" class="w-4 h-4 text-muted"></i>
+              <span>저울별 지원 기능 확인</span>
+            </span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-muted"></i>
+          </button>
           <p class="text-[11px] text-muted leading-relaxed">
-            Acaia Pearl 등 GATT 기반 저울 연결은 <code class="text-amberbrew">BleScaleAdapter</code> 인터페이스를 통해 확장됩니다. 현재 미리보기 환경에서는 시뮬레이션 또는 수동 모드로 모든 기능을 즉시 테스트할 수 있습니다.
+            iPhone에서는 <b>Bluefy</b> 브라우저로 접속해 BLE 저울에 연결할 수 있습니다.
           </p>
         </div>
 
@@ -1492,6 +1499,67 @@
         <button type="button" onclick="selectScaleModeFromModal('sim')" class="h-10 rounded-xl bg-elevated border border-borderline text-xs font-bold text-ink hover:border-ink/40 transition">시뮬레이션</button>
         <button type="button" onclick="selectScaleModeFromModal('manual')" class="h-10 rounded-xl bg-elevated border border-borderline text-xs font-bold text-ink hover:border-ink/40 transition">수동 모드</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: SUPPORTED SCALE FEATURES ================= -->
+  <div id="scaleFeaturesModal" class="fixed inset-0 z-[70] bg-[#20201E]/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeModal('scaleFeaturesModal')">
+    <div class="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-surface border border-borderline p-5 space-y-3.5 max-h-[82dvh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 class="text-sm font-extrabold text-ink">저울별 지원 기능</h3>
+          <p class="text-[11px] text-muted">실제 연동 상태와 펌웨어 한계를 한눈에 확인하세요.</p>
+        </div>
+        <button type="button" onclick="closeModal('scaleFeaturesModal')" class="w-9 h-9 rounded-xl bg-elevated flex items-center justify-center text-muted hover:text-ink shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto space-y-2.5 pr-0.5 text-[11px]">
+        <div class="rounded-2xl bg-bg border border-ink/40 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-ink text-xs">BOOKOO Themis Ultra</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-ink text-[color:var(--c-btn-ink)]">검증 완료</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+            <div class="rounded-lg bg-surface border border-borderline/60 px-2 py-1 text-ink">실시간 무게 · <b>지원</b></div>
+            <div class="rounded-lg bg-surface border border-borderline/60 px-2 py-1 text-ink">유속(g/s) · <b>지원</b></div>
+            <div class="rounded-lg bg-surface border border-borderline/60 px-2 py-1 text-ink">영점(Tare) · <b>지원</b></div>
+            <div class="rounded-lg bg-surface border border-borderline/60 px-2 py-1 text-ink">타이머 시작·정지·리셋 · <b>지원</b></div>
+            <div class="rounded-lg bg-surface border border-borderline/60 px-2 py-1 text-ink">배터리 % · <b>수신</b></div>
+            <div class="rounded-lg bg-surface border border-borderline/60 px-2 py-1 text-muted">차수 시간 점프 · <b>미지원</b></div>
+          </div>
+          <p class="text-[10px] text-muted leading-snug">
+            펌웨어 명령(<span class="font-mono">03 0A</span>)에 특정 초로 이동하는 기능이 없어, 앱에서 차수를 넘겨도 저울 자체 시계는 이어서 흐릅니다. 펌웨어 4.0.0+에서는 Auto를 끄고 <b>Weight 모드</b>로 두면 영점이 안정적으로 동작합니다.
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-bg border border-borderline p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-ink text-xs">Timemore Black Mirror</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-elevated text-muted">기본 수신</span>
+          </div>
+          <p class="text-[10px] text-muted leading-snug">실시간 무게(<span class="font-mono">0xFFF0 / 0xA55A</span>) 수신 지원. 영점·타이머 원격 제어는 추후 확장 예정입니다.</p>
+        </div>
+
+        <div class="rounded-2xl bg-bg border border-borderline p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-ink text-xs">Acaia Pearl S / Lunar</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-elevated text-muted">탐색 등록</span>
+          </div>
+          <p class="text-[10px] text-muted leading-snug">서비스 UUID(<span class="font-mono">0x1820 / 49535343</span>) 탐색만 등록됨. 전용 하트비트·파싱은 추후 연동 예정입니다.</p>
+        </div>
+
+        <div class="rounded-2xl bg-bg border border-borderline p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-ink text-xs">Fellow Tally / Felicita</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-elevated text-muted">탐색 등록</span>
+          </div>
+          <p class="text-[10px] text-muted leading-snug">서비스 UUID(<span class="font-mono">0xFFE0</span>) 탐색만 등록됨. 모델별 전용 파싱은 추후 연동 예정입니다.</p>
+        </div>
+      </div>
+
+      <button type="button" onclick="closeModal('scaleFeaturesModal')" class="w-full h-10 rounded-xl bg-ink text-[color:var(--c-btn-ink)] text-xs font-extrabold shrink-0">닫기</button>
     </div>
   </div>
 
@@ -2565,7 +2633,7 @@ export interface ScaleAdapter {
             const flowRaw = (dv.getUint8(11) << 8) | dv.getUint8(12);
             const flowVal = (flowSign === 0x2D || flowSign === 0x01) ? -flowRaw : flowRaw;
             if (Math.abs(flowVal) < 5000) {
-              const rawFlow = Math.max(0, Math.abs(flowVal) / 100);
+              const rawFlow = flowVal > 0 ? flowVal / 100 : 0;
               const nextFlow = brew.flowRate * 0.78 + rawFlow * 0.22;
               brew.flowRate = nextFlow < 0.15 ? 0 : nextFlow;
             }
@@ -3055,7 +3123,23 @@ export interface ScaleAdapter {
       const remEl = document.getElementById('hudRemaining');
 
       if (timerEl) timerEl.textContent = formatTime(brew.elapsedSec);
-      if (weightEl) weightEl.textContent = brew.weight.toFixed(1);
+      if (weightEl) {
+        const cleanW = Math.abs(brew.weight) < 0.05 ? 0 : brew.weight;
+        const wText = cleanW.toFixed(1);
+        weightEl.textContent = wText;
+        const len = wText.length;
+        const nextFs = len >= 7
+          ? 'clamp(4.6rem, 22vw, 12.5rem)'
+          : len === 6
+            ? 'clamp(5.6rem, 26vw, 15rem)'
+            : len === 5
+              ? 'clamp(6.8rem, 32vw, 18rem)'
+              : 'clamp(8.0rem, 38vw, 21rem)';
+        if (weightEl.dataset.lastFs !== nextFs) {
+          weightEl.dataset.lastFs = nextFs;
+          weightEl.style.fontSize = nextFs;
+        }
+      }
       if (targetEl) targetEl.textContent = `${goal}g`;
       if (remEl) remEl.textContent = `${stepTarget}g`;
       // Throttle & smooth flow readout (~3.5Hz / every 280ms) so it reads cleanly like a real scale
@@ -8313,7 +8397,7 @@ export interface ScaleAdapter {
     // =========================================================================
     // INIT
     // =========================================================================
-    const APP_VERSION = 'v2.4.4';
+    const APP_VERSION = 'v2.4.6';
     const THEME_LABELS = {
       'yeezy-beige': 'YEEZY BEIGE (#EDEDE3 · #979691 · #20201E)',
       'yeezy-slate': 'YEEZY SLATE (#EDEDE2 · #ABABAB · #2E3238)',
