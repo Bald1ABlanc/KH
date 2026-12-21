@@ -332,6 +332,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="text-sm font-bold tracking-wider text-ink">POUR</h1>
+            <span id="appVersionBadge" class="text-[9px] font-mono font-bold text-muted/75 tracking-tight -ml-1">v2.4.1</span>
             <span id="headerModeBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-tealok/15 text-tealok border border-tealok/30">
               <span class="w-1.5 h-1.5 rounded-full bg-tealok"></span>
               <span id="headerModeText">시뮬레이션</span>
@@ -8198,6 +8199,7 @@ export interface ScaleAdapter {
     // =========================================================================
     // INIT
     // =========================================================================
+    const APP_VERSION = 'v2.4.1';
     const THEME_LABELS = {
       'yeezy-beige': 'YEEZY BEIGE (#EDEDE3 · #979691 · #20201E)',
       'yeezy-slate': 'YEEZY SLATE (#EDEDE2 · #ABABAB · #2E3238)',
@@ -8266,6 +8268,7 @@ export interface ScaleAdapter {
         });
       });
       if (migratedBloom) persistState();
+      const vBadge = document.getElementById('appVersionBadge'); if (vBadge) vBadge.textContent = APP_VERSION;
       applyTheme(state.theme || 'yeezy-beige', !!state.darkMode);
       restoreCustomFont();
       syncHeaderAndControls();
