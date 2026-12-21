@@ -103,10 +103,74 @@
         linear-gradient(180deg, rgba(151,150,145,0.14) 0%, rgba(237,237,227,0) 38%, rgba(32,32,30,0.04) 100%);
       background-size: 6px 6px, 100% 100%;
     }
+    /* Inverted Dark Mode Palettes */
+    [data-mode="dark"],
+    [data-theme="yeezy-beige"][data-mode="dark"] {
+      --c-bg: 24 24 22;
+      --c-surface: 34 34 31;
+      --c-elevated: 46 46 42;
+      --c-border: 68 67 62;
+      --c-ink: 237 237 227;
+      --c-muted: 162 161 154;
+      --c-faint: 112 111 105;
+      --c-accent: 237 237 227;
+      --c-ok: 170 169 162;
+      --c-btn-ink: #181816;
+      --c-ring-fill: rgba(24, 24, 22, 0.78);
+      --c-ring-track: rgba(237, 237, 227, 0.16);
+      --c-ring-stroke: #EDEDE3;
+      --c-fill-rgb: 160, 159, 152;
+      --c-line-rgb: 237, 237, 227;
+      color-scheme: dark;
+    }
+    [data-theme="yeezy-slate"][data-mode="dark"] {
+      --c-bg: 28 31 35;
+      --c-surface: 37 41 46;
+      --c-elevated: 47 52 59;
+      --c-border: 74 80 88;
+      --c-ink: 237 237 226;
+      --c-muted: 164 168 173;
+      --c-faint: 114 119 126;
+      --c-accent: 237 237 226;
+      --c-ok: 164 168 173;
+      --c-btn-ink: #1C1F23;
+      --c-ring-fill: rgba(28, 31, 35, 0.80);
+      --c-ring-track: rgba(237, 237, 226, 0.16);
+      --c-ring-stroke: #EDEDE2;
+      --c-fill-rgb: 140, 146, 154;
+      --c-line-rgb: 237, 237, 226;
+      color-scheme: dark;
+    }
+    [data-theme="yeezy-paper"][data-mode="dark"] {
+      --c-bg: 24 24 22;
+      --c-surface: 28 28 26;
+      --c-elevated: 44 44 40;
+      --c-border: 72 71 66;
+      --c-ink: 237 237 227;
+      --c-muted: 162 161 154;
+      --c-faint: 112 111 105;
+      --c-accent: 237 237 227;
+      --c-ok: 162 161 154;
+      --c-btn-ink: #181816;
+      --c-ring-fill: rgba(24, 24, 22, 0.85);
+      --c-ring-track: rgba(237, 237, 227, 0.18);
+      --c-ring-stroke: #EDEDE3;
+      --c-fill-rgb: 151, 150, 145;
+      --c-line-rgb: 237, 237, 227;
+      color-scheme: dark;
+    }
+    [data-theme="yeezy-paper"][data-mode="dark"] body,
+    [data-theme="yeezy-paper"][data-mode="dark"] #tab-brew {
+      background-image:
+        radial-gradient(rgba(237,237,227,0.035) 1px, transparent 0),
+        linear-gradient(180deg, rgba(151,150,145,0.08) 0%, rgba(24,24,22,0) 38%, rgba(237,237,227,0.03) 100%);
+      background-size: 6px 6px, 100% 100%;
+    }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       background-color: rgb(var(--c-bg));
       color: rgb(var(--c-ink));
+      transition: background-color 0.25s ease, color 0.25s ease;
       font-family: 'Barlow Condensed', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
       letter-spacing: 0.01em;
       margin: 0;
@@ -174,6 +238,84 @@
       -webkit-user-select: text;
       user-select: text;
       -webkit-touch-callout: default;
+    }
+
+    /* Dynamic Timer Sizing (larger when solo, compacts smoothly when countdown ring enters) */
+    #hudTimer {
+      font-size: clamp(7.8rem, 35vw, 13.0rem);
+      transition: font-size 1250ms cubic-bezier(0.16, 1, 0.3, 1), transform 1250ms cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: font-size, transform;
+    }
+    #hudTimer.hud-timer-compact {
+      font-size: clamp(5.6rem, 24.5vw, 9.6rem);
+    }
+
+    /* Ultra-Smooth 7s Countdown Ring Slide-In & Symmetrical Slide-Out Motion */
+    #nextPourRingSlot {
+      width: 0;
+      margin-left: 0;
+      opacity: 0;
+      transform: translateX(52px) scale(0.90);
+      pointer-events: none;
+      transition:
+        width 1350ms cubic-bezier(0.16, 1, 0.3, 1),
+        margin-left 1350ms cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 1150ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 1350ms cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: width, margin-left, opacity, transform;
+    }
+    #nextPourRingSlot.ring-visible {
+      width: 96px;
+      margin-left: 11px;
+      opacity: 1;
+      transform: translateX(0) scale(1);
+    }
+    @media (min-width: 640px) {
+      #nextPourRingSlot.ring-visible {
+        width: 110px;
+        margin-left: 18px;
+      }
+    }
+    #nextPourRingSlot.ring-exiting {
+      width: 0;
+      margin-left: 0;
+      opacity: 0;
+      transform: translateX(52px) scale(0.90);
+      transition:
+        width 740ms cubic-bezier(0.22, 1, 0.36, 1) 60ms,
+        margin-left 740ms cubic-bezier(0.22, 1, 0.36, 1) 60ms,
+        opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes stepPillHandoff {
+      0%   { opacity: 0.45; transform: translateY(8px) scale(0.95); }
+      55%  { opacity: 1; transform: translateY(-2px) scale(1.04); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .step-handoff-anim {
+      animation: stepPillHandoff 620ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes targetWeightPulse {
+      0%   { transform: scale(1); }
+      38%  { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .target-pulse-anim {
+      animation: targetWeightPulse 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes targetDialShiftLeft {
+      0%   { opacity: 0.45; transform: translateX(54px) scale(0.95); }
+      68%  { opacity: 1; transform: translateX(-3px) scale(1.008); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    .target-dial-shift {
+      animation: targetDialShiftLeft 680ms cubic-bezier(0.18, 1, 0.32, 1);
+    }
+    /* Prevent iOS Safari auto-zoom on input focus */
+    @media (max-width: 768px) {
+      input, textarea, select {
+        font-size: 16px !important;
+      }
     }
   </style>
   <style id="customFontStyleTag"></style>
@@ -302,19 +444,21 @@
           <!-- 1. 시간 + 다음 푸어 원형 카운트다운 링 (나란히 한눈에) -->
           <div id="brewTimerZone" class="w-full mb-2 sm:mb-4 flex flex-col items-center">
             <div class="text-base sm:text-lg uppercase tracking-[0.24em] text-ink/85 font-extrabold mb-1">시간</div>
-            <div class="flex items-center justify-center gap-3 sm:gap-6">
-              <div id="hudTimer" class="font-sans tabular font-extrabold tracking-[0.01em] text-ink leading-none" style="font-size: clamp(6.0rem, 27vw, 10.4rem);">00:00</div>
-              <!-- Compact Radial Next-Pour Countdown Ring -->
-              <div id="nextPourRingWrap" class="relative w-[108px] h-[108px] sm:w-[124px] sm:h-[124px] flex items-center justify-center shrink-0 transition-transform duration-150">
+            <div class="flex items-center justify-center overflow-x-clip w-full">
+              <div id="hudTimer" class="font-sans tabular font-extrabold tracking-[0.01em] text-ink leading-none">00:00</div>
+              <!-- Collapsible Slide-In Radial Next-Pour Countdown Ring (appears gently at <=10s) -->
+              <div id="nextPourRingSlot" class="shrink-0 overflow-visible flex items-center justify-center">
+              <div id="nextPourRingWrap" class="relative w-[96px] h-[96px] sm:w-[110px] sm:h-[110px] translate-y-[4px] sm:translate-y-[5px] flex items-center justify-center shrink-0 transition-transform duration-200 ease-out">
                 <svg class="w-full h-full -rotate-90" viewBox="0 0 64 64">
                   <circle cx="32" cy="32" r="28" fill="var(--c-ring-fill)" stroke="var(--c-ring-track)" stroke-width="4.5"></circle>
                   <circle id="nextPourRingArc" cx="32" cy="32" r="28" fill="none" stroke="var(--c-ring-stroke)" stroke-width="4.5" stroke-linecap="round"
                     stroke-dasharray="175.93" stroke-dashoffset="0"></circle>
                 </svg>
                 <div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
-                  <span id="nextPourRingSub" class="text-[21px] sm:text-[24px] font-extrabold text-ink tracking-tight leading-none">다음</span>
-                  <span id="nextPourRingNum" class="font-sans tabular text-[28px] sm:text-[32px] font-extrabold text-amberbrew leading-none mt-0.5">--</span>
+                  <span id="nextPourRingSub" class="text-[18px] sm:text-[20px] font-extrabold text-ink tracking-tight leading-none">다음</span>
+                  <span id="nextPourRingNum" class="font-sans tabular text-[25px] sm:text-[28px] font-extrabold text-amberbrew leading-none mt-0.5">--</span>
                 </div>
+              </div>
               </div>
             </div>
           </div>
@@ -345,10 +489,11 @@
 
           <!-- 3. MAXIMIZED 이전(은은) · 목표 물량(초대형) · 다음(은은) + 총 중량 (Recipe Mode ONLY) -->
           <div id="brewTargetGroup" class="w-full flex flex-col items-center gap-2 px-2">
-            <div class="flex items-end justify-center gap-6 sm:gap-12 w-full">
+            <div id="brewTargetRow" class="flex items-end justify-center gap-6 sm:gap-12 w-full">
               <div class="text-center min-w-[74px] pb-2 opacity-45">
                 <div class="text-xs sm:text-sm tracking-[0.16em] text-muted font-semibold">이전</div>
                 <div id="hudPrevTarget" class="font-sans tabular text-3xl sm:text-4xl font-bold text-muted mt-1 leading-none">-</div>
+                <div id="hudPrevTime" class="font-mono tabular text-sm sm:text-base font-extrabold text-muted/85 mt-1.5 leading-none h-5"></div>
               </div>
               <div class="text-center min-w-[140px]">
                 <div class="text-base sm:text-lg tracking-[0.18em] text-ink/80 font-extrabold">목표 물량</div>
@@ -357,6 +502,7 @@
               <div class="text-center min-w-[74px] pb-2 opacity-45">
                 <div class="text-xs sm:text-sm tracking-[0.16em] text-muted font-semibold">다음</div>
                 <div id="hudNextTarget" class="font-sans tabular text-3xl sm:text-4xl font-bold text-muted mt-1 leading-none">120g</div>
+                <div id="hudNextTime" class="font-mono tabular text-sm sm:text-base font-extrabold text-ink/85 mt-1.5 leading-none h-5"></div>
               </div>
             </div>
             <div class="text-sm sm:text-base tracking-[0.16em] text-muted/80 font-mono tabular">
@@ -570,11 +716,21 @@
           </label>
         </div>
 
-        <!-- Theme Switcher (Extracted Exact HEX Palettes) -->
+        <!-- Theme Switcher (Extracted Exact HEX Palettes + Inverted Dark Mode) -->
         <div class="rounded-2xl bg-surface border border-borderline p-4 space-y-3">
-          <div>
-            <h3 class="text-sm font-bold text-ink">컬러 테마 (HEX 프리셋)</h3>
-            <p class="text-[11px] text-muted">올려주신 3개 이미지의 정확한 HEX 팔레트를 탭해 즉시 적용합니다.</p>
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-ink">컬러 테마 (HEX 프리셋)</h3>
+              <p class="text-[11px] text-muted">팔레트를 고르고 라이트·다크 반전 모드를 전환하세요.</p>
+            </div>
+            <div class="inline-flex items-center p-0.5 rounded-xl bg-bg border border-borderline shrink-0">
+              <button type="button" id="modeBtn-light" onclick="setDarkMode(false)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition bg-ink text-[color:var(--c-btn-ink)]">
+                <i data-lucide="sun" class="w-3.5 h-3.5"></i>라이트
+              </button>
+              <button type="button" id="modeBtn-dark" onclick="setDarkMode(true)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition text-muted">
+                <i data-lucide="moon" class="w-3.5 h-3.5"></i>다크
+              </button>
+            </div>
           </div>
           <div class="space-y-2">
             <button type="button" id="themeBtn-yeezy-beige" onclick="setTheme('yeezy-beige')" class="w-full rounded-xl border p-3 flex items-center justify-between gap-3 transition text-left bg-bg border-borderline">
@@ -1357,6 +1513,7 @@
         <div class="space-y-0.5">
           <p id="gearPickerSelectedModel" class="text-base font-extrabold text-ink">C40 MK4</p>
           <p id="gearPickerRangeHint" class="text-[10px] text-muted leading-snug"></p>
+          <p class="text-[10px] text-muted/85 font-semibold mt-0.5">영점 기준: 손잡이 자중 낙하 = 1클릭 (1Zpresso 0.1)</p>
         </div>
         <!-- Standard single-value adjuster -->
         <div id="gearPickerSingleBox" class="flex items-center justify-center gap-1.5 py-1">
@@ -1375,6 +1532,11 @@
         <!-- Smoothly animated vertical snap-scroll wheel -->
         <div id="gearPickerWheelOuter" class="grid transition-[grid-template-rows,opacity,transform] duration-300 ease-out" style="grid-template-rows: 0fr; opacity: 0; transform: translateY(-6px); pointer-events: none;">
           <div class="overflow-hidden">
+            <div id="gearPickerDualHeaderBar" class="hidden grid-cols-[1fr_auto_1fr] items-center px-6 pt-2 pb-1 text-center text-[10px] font-bold text-muted">
+              <span id="dualWheelIntLabel">정수 (큰 눈금)</span>
+              <span class="px-2 text-transparent">.</span>
+              <span id="dualWheelDecLabel">소수점 (클릭)</span>
+            </div>
             <div id="gearPickerWheelWrap" class="relative h-[180px] w-full rounded-2xl bg-surface border border-borderline overflow-hidden select-none mt-1">
               <div class="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 h-9 rounded-xl bg-elevated/70 border border-borderline/80 z-0"></div>
               <div class="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-surface to-transparent z-10"></div>
@@ -1382,12 +1544,10 @@
               <div id="gearPickerWheelList" onscroll="handleGrindWheelScroll(this)" class="relative z-10 h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-mandatory py-[72px]" style="scrollbar-width: none;"></div>
               <div id="gearPickerDualWheelWrap" class="hidden relative z-10 h-full w-full items-center justify-center px-6">
                 <div class="flex-1 h-full relative">
-                  <div class="pointer-events-none absolute top-2 inset-x-0 text-center text-[9px] font-bold text-muted/80 z-20" id="dualWheelIntLabel">정수</div>
                   <div id="gearPickerWheelIntList" onscroll="handleDualWheelScroll('int', this)" class="h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-mandatory py-[72px]" style="scrollbar-width: none;"></div>
                 </div>
                 <span class="font-sans text-2xl font-extrabold text-ink/70 px-1 shrink-0">.</span>
                 <div class="flex-1 h-full relative">
-                  <div class="pointer-events-none absolute top-2 inset-x-0 text-center text-[9px] font-bold text-muted/80 z-20" id="dualWheelDecLabel">소수점</div>
                   <div id="gearPickerWheelDecList" onscroll="handleDualWheelScroll('dec', this)" class="h-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y snap-y snap-mandatory py-[72px]" style="scrollbar-width: none;"></div>
                 </div>
               </div>
@@ -1567,11 +1727,8 @@
             </p>
           </button>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" id="gcJumpMinusBtn" onclick="adjustGcSourceClick(-5)" class="h-8 px-2 rounded-lg bg-surface border border-borderline text-[11px] font-mono font-bold text-muted active:scale-[0.94] transition">-5</button>
-            <button type="button" onclick="adjustGcSourceClick(-1)" class="w-8 h-8 rounded-lg bg-surface border border-borderline text-sm font-bold text-ink active:scale-[0.94] transition">−</button>
-            <button type="button" onclick="adjustGcSourceClick(1)" class="w-8 h-8 rounded-lg bg-surface border border-borderline text-sm font-bold text-ink active:scale-[0.94] transition">+</button>
-            <button type="button" id="gcJumpPlusBtn" onclick="adjustGcSourceClick(5)" class="h-8 px-2 rounded-lg bg-surface border border-borderline text-[11px] font-mono font-bold text-muted active:scale-[0.94] transition">+5</button>
-            <button type="button" id="gcApplyBtn" onclick="applyGcAdjustedToRecipe()" class="hidden h-8 px-2.5 rounded-lg bg-ink text-[color:var(--c-btn-ink)] text-[11px] font-bold active:scale-[0.95] transition ml-0.5">적용</button>
+            <button type="button" onclick="adjustGcSourceClick(-1)" class="w-9 h-8 rounded-lg bg-surface border border-borderline text-sm font-bold text-ink active:scale-[0.94] transition">−</button>
+            <button type="button" onclick="adjustGcSourceClick(1)" class="w-9 h-8 rounded-lg bg-surface border border-borderline text-sm font-bold text-ink active:scale-[0.94] transition">+</button>
           </div>
         </div>
         <div id="gcWheelOuter" class="grid transition-[grid-template-rows,opacity,transform] duration-300 ease-out" style="grid-template-rows: 0fr; opacity: 0; transform: translateY(-4px); pointer-events: none;">
@@ -1594,7 +1751,10 @@
       </div>
       <div id="gcBrandFilters" class="shrink-0 flex items-center gap-1.5 overflow-x-auto pb-0.5" style="scrollbar-width: none;"></div>
       <div id="gcResultList" class="flex-1 overflow-y-auto space-y-1.5 min-h-[200px] pr-0.5"></div>
-      <p class="shrink-0 text-[10px] text-muted/80 text-center pt-1 border-t border-borderline/50">버 형상·영점·배전도에 따라 달라질 수 있는 참고용 근사치입니다.</p>
+      <div id="gcApplyBar" class="hidden shrink-0 pt-2 border-t border-borderline/60">
+        <button type="button" id="gcApplyBtn" onclick="applyGcAdjustedToRecipe()" class="w-full h-11 rounded-2xl bg-ink text-[color:var(--c-btn-ink)] text-sm font-extrabold active:scale-[0.98] transition">변경한 분쇄도를 레시피에 적용</button>
+      </div>
+      <p class="shrink-0 text-[10px] text-muted/80 text-center pt-1 border-t border-borderline/50">영점 기준: 손잡이 자중 낙하 = 1클릭 (1Zpresso 0.1) · 참고용 근사치</p>
     </div>
   </div>
 
@@ -2225,30 +2385,108 @@ export interface ScaleAdapter {
     class ManualScaleAdapter extends ScaleAdapterBase {
       constructor() { super('manual'); }
     }
+    const BLE_OPTIONAL_SERVICES = [
+      '00001820-0000-1000-8000-00805f9b34fb', // Acaia IPSS (legacy)
+      '49535343-fe7d-4ae5-8fa9-9fafd205e455', // Acaia Pyxis / Pearl S / Lunar 2021
+      '0000fff0-0000-1000-8000-00805f9b34fb', // Timemore Black Mirror / Decent
+      '0000ffe0-0000-1000-8000-00805f9b34fb', // Felicita / Generic BLE UART
+      '00000ffe-0000-1000-8000-00805f9b34fb', // Bookoo Themis
+      '0000180a-0000-1000-8000-00805f9b34fb', // Device Information
+      '0000180f-0000-1000-8000-00805f9b34fb'  // Battery Service
+    ];
+
     class BleScaleAdapter extends ScaleAdapterBase {
-      constructor() { super('ble'); this.device = null; }
+      constructor() {
+        super('ble');
+        this.device = null;
+        this.server = null;
+        this.serviceUuid = '';
+        this.notifyChar = null;
+        this.onDisconnectBound = () => this.handleDisconnected();
+        this.onNotifyBound = (e) => this.handleNotification(e);
+      }
+      handleDisconnected() {
+        const name = this.device?.name || 'BLE 저울';
+        connectedBleDeviceName = '';
+        this.server = null;
+        this.notifyChar = null;
+        const badge = document.getElementById('bleStatusBadge');
+        if (badge) badge.textContent = '연결 끊김';
+        showToast(`${name} 연결이 끊겼습니다.`);
+      }
+      handleNotification(event) {
+        const dv = event?.target?.value;
+        if (!dv || dv.byteLength < 4) return;
+        // Timemore 0xA55A weight frame (service 0xFFF0 / char 0xFFF1)
+        if (dv.getUint8(0) === 0xA5 && dv.getUint8(1) === 0x5A && dv.getUint8(2) === 0x01 && dv.getUint8(3) === 0x01 && dv.byteLength >= 9) {
+          const sign = dv.getUint8(6) === 1 ? -1 : 1;
+          const rawWeight = dv.getUint16(7, false);
+          if (Number.isFinite(rawWeight)) {
+            brew.weight = Math.max(-500, Math.min(3000, sign * rawWeight / 10));
+          }
+        }
+      }
+      async attachDevice(device) {
+        this.device = device;
+        device.removeEventListener('gattserverdisconnected', this.onDisconnectBound);
+        device.addEventListener('gattserverdisconnected', this.onDisconnectBound);
+        if (!device.gatt) return { gattConnected: false, serviceFound: false };
+        this.server = await device.gatt.connect();
+        let serviceFound = false;
+        for (const uuid of BLE_OPTIONAL_SERVICES) {
+          if (uuid.startsWith('0000180a') || uuid.startsWith('0000180f')) continue;
+          try {
+            const svc = await this.server.getPrimaryService(uuid);
+            const chars = await svc.getCharacteristics();
+            const notifyChar = chars.find(c => c.properties && c.properties.notify);
+            if (notifyChar) {
+              this.serviceUuid = uuid;
+              this.notifyChar = notifyChar;
+              notifyChar.removeEventListener('characteristicvaluechanged', this.onNotifyBound);
+              notifyChar.addEventListener('characteristicvaluechanged', this.onNotifyBound);
+              await notifyChar.startNotifications();
+              serviceFound = true;
+              break;
+            }
+          } catch (_) {
+            // Service not present on this scale model; try next
+          }
+        }
+        return { gattConnected: true, serviceFound };
+      }
       async connect() {
-        if (!navigator.bluetooth) {
+        if (!navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== 'function') {
           showToast('이 브라우저는 Web Bluetooth를 지원하지 않아 수동 모드로 동작합니다.');
           return false;
         }
         try {
-          this.device = await navigator.bluetooth.requestDevice({
+          const device = await navigator.bluetooth.requestDevice({
             acceptAllDevices: true,
-            optionalServices: ['00001820-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455']
+            optionalServices: BLE_OPTIONAL_SERVICES
           });
-          showToast(`BLE 기기 연결됨: ${this.device.name || 'Coffee Scale'}`);
+          await this.attachDevice(device);
+          showToast(`BLE 기기 연결됨: ${device.name || 'Coffee Scale'}`);
           return true;
         } catch (err) {
-          showToast('BLE 연결이 취소되었습니다. 시뮬레이션/수동 모드를 사용하세요.');
+          const msg = err?.message || err?.name || '알 수 없는 오류';
+          showToast(`BLE 연결 실패: ${msg}`);
           return false;
         }
       }
       async disconnect() {
-        if (this.device && this.device.gatt && this.device.gatt.connected) {
-          this.device.gatt.disconnect();
-        }
+        try {
+          if (this.notifyChar) {
+            this.notifyChar.removeEventListener('characteristicvaluechanged', this.onNotifyBound);
+            await this.notifyChar.stopNotifications().catch(() => {});
+          }
+          if (this.device && this.device.gatt && this.device.gatt.connected) {
+            this.device.gatt.disconnect();
+          }
+        } catch (_) {}
         this.device = null;
+        this.server = null;
+        this.notifyChar = null;
+        this.serviceUuid = '';
       }
     }
 
@@ -2506,7 +2744,7 @@ export interface ScaleAdapter {
         const cs = getComputedStyle(document.documentElement);
         const fRgb = cs.getPropertyValue('--c-fill-rgb').trim() || '151, 150, 145';
         const lRgb = cs.getPropertyValue('--c-line-rgb').trim() || '32, 32, 30';
-        const isDark = false;
+        const isDark = document.documentElement.dataset.mode === 'dark';
 
         fillGrad.addColorStop(0, `rgba(${fRgb}, ${isDark ? 0.28 : 0.42})`);
         fillGrad.addColorStop(0.35, `rgba(${fRgb}, ${isDark ? 0.19 : 0.30})`);
@@ -2610,20 +2848,26 @@ export interface ScaleAdapter {
       }
 
       const prevTargetEl = document.getElementById('hudPrevTarget');
+      const prevTimeEl = document.getElementById('hudPrevTime');
       const nextTargetEl = document.getElementById('hudNextTarget');
+      const nextTimeEl = document.getElementById('hudNextTime');
       const stepsAll = recipe.steps || [];
       if (prevTargetEl) {
         if (prog.idx > 0 && stepsAll[prog.idx - 1]) {
           prevTargetEl.textContent = `${stepsAll[prog.idx - 1].targetWeight}g`;
+          if (prevTimeEl) prevTimeEl.textContent = formatTime(stepsAll[prog.idx - 1].startSec);
         } else {
           prevTargetEl.textContent = '-';
+          if (prevTimeEl) prevTimeEl.textContent = '';
         }
       }
       if (nextTargetEl) {
         if (prog.idx >= 0 && prog.idx + 1 < stepsAll.length) {
           nextTargetEl.textContent = `${stepsAll[prog.idx + 1].targetWeight}g`;
+          if (nextTimeEl) nextTimeEl.textContent = formatTime(stepsAll[prog.idx + 1].startSec);
         } else {
           nextTargetEl.textContent = '-';
+          if (nextTimeEl) nextTimeEl.textContent = '';
         }
       }
 
@@ -2638,49 +2882,85 @@ export interface ScaleAdapter {
         }
         currentStep = steps[i];
       }
-      // Live Radial Countdown Ring beside Timer
+      // Live Radial Countdown Ring beside Timer (hidden >10s, glides gently from right at <=10s, blooms on step change)
+      const ringSlot = document.getElementById('nextPourRingSlot');
       const ringWrap = document.getElementById('nextPourRingWrap');
       const ringArc = document.getElementById('nextPourRingArc');
       const ringSub = document.getElementById('nextPourRingSub');
       const ringNum = document.getElementById('nextPourRingNum');
       const CIRC = 175.93;
 
-      if (ringWrap && ringArc && ringSub && ringNum) {
+      if (window.__lastActiveStepId === undefined) window.__lastActiveStepId = null;
+      const activeStepId = currentStep ? `${currentStep.label}:${currentStep.startSec}` : null;
+      const stepJustChanged = brew.running && window.__lastActiveStepId !== null && activeStepId !== window.__lastActiveStepId;
+      window.__lastActiveStepId = activeStepId;
+
+      if (stepJustChanged) {
+        // Pour Handoff: ripple-dissolve ring, lift step pill, softly pulse new target weight
+        if (ringSlot) {
+          ringSlot.classList.remove('ring-visible');
+          ringSlot.classList.add('ring-exiting');
+          clearTimeout(window.__ringExitTimer);
+          window.__ringExitTimer = setTimeout(() => {
+            ringSlot.classList.remove('ring-exiting');
+          }, 840);
+        }
+        const pillEl = document.getElementById('hudStepBadge') || document.getElementById('hudStepPill') || document.querySelector('[data-hud-step-pill]');
+        if (pillEl) {
+          pillEl.classList.remove('step-handoff-anim');
+          void pillEl.offsetWidth;
+          pillEl.classList.add('step-handoff-anim');
+        }
+        const rowEl = document.getElementById('brewTargetRow');
+        if (rowEl) {
+          rowEl.classList.remove('target-dial-shift');
+          void rowEl.offsetWidth;
+          rowEl.classList.add('target-dial-shift');
+        }
+        const hudTimerElExit = document.getElementById('hudTimer');
+        if (hudTimerElExit) hudTimerElExit.classList.remove('hud-timer-compact');
+      }
+
+      if (ringSlot && ringWrap && ringArc && ringSub && ringNum) {
         if (nextStep) {
           const stepStart = currentStep ? currentStep.startSec : 0;
           const totalGap = Math.max(1, nextStep.startSec - stepStart);
+          const windowSec = Math.min(7, totalGap);
           const remainExact = Math.max(0, nextStep.startSec - brew.elapsedSec);
           const remainSec = Math.ceil(remainExact);
-          const frac = Math.max(0, Math.min(1, remainExact / totalGap));
-          ringArc.setAttribute('stroke-dashoffset', String(CIRC * (1 - frac)));
-          ringSub.textContent = nextStep.label;
-          ringNum.textContent = `${remainSec}s`;
+          const showRing = brew.running && remainExact <= 7.05 && remainExact > 0;
 
-          if (remainSec <= 3 && remainSec >= 0 && brew.running) {
-            ringArc.setAttribute('stroke', '#B8342A');
-            ringNum.className = 'font-sans tabular text-[31px] sm:text-[34px] font-extrabold text-alertred leading-none mt-0.5';
-            ringSub.className = 'text-[21px] sm:text-[24px] font-extrabold text-alertred tracking-tight leading-none';
-            ringWrap.style.transform = remainExact % 1 < 0.25 ? 'scale(1.14)' : 'scale(1.02)';
-          } else if (remainSec <= 10 && brew.running) {
-            ringArc.setAttribute('stroke', '#C95D3A');
-            ringNum.className = 'font-sans tabular text-[28px] sm:text-[32px] font-extrabold text-warnorange leading-none mt-0.5';
-            ringSub.className = 'text-[21px] sm:text-[24px] font-extrabold text-warnorange tracking-tight leading-none';
-            ringWrap.style.transform = 'scale(1)';
-          } else {
-            ringArc.setAttribute('stroke', getComputedStyle(document.documentElement).getPropertyValue('--c-ring-stroke').trim() || '#20201E');
-            ringNum.className = 'font-sans tabular text-[28px] sm:text-[32px] font-extrabold text-amberbrew leading-none mt-0.5';
-            ringSub.className = 'text-[21px] sm:text-[24px] font-extrabold text-ink tracking-tight leading-none';
-            ringWrap.style.transform = 'scale(1)';
+          const hudTimerEl = document.getElementById('hudTimer');
+          if (showRing) {
+            ringSlot.classList.remove('ring-exiting');
+            ringSlot.classList.add('ring-visible');
+            if (hudTimerEl) hudTimerEl.classList.add('hud-timer-compact');
+            const frac = Math.max(0, Math.min(1, remainExact / windowSec));
+            ringArc.setAttribute('stroke-dashoffset', String(CIRC * (1 - frac)));
+            ringSub.textContent = nextStep.label;
+            ringNum.textContent = `${remainSec}s`;
+
+            if (remainSec <= 3 && remainSec >= 0) {
+              ringArc.setAttribute('stroke', '#B8342A');
+              ringNum.className = 'font-sans tabular text-[27px] sm:text-[30px] font-extrabold text-alertred leading-none mt-0.5';
+              ringSub.className = 'text-[18px] sm:text-[20px] font-extrabold text-alertred tracking-tight leading-none';
+              ringWrap.style.transform = remainExact % 1 < 0.25 ? 'translateY(4px) scale(1.10)' : 'translateY(4px) scale(1.00)';
+            } else {
+              ringArc.setAttribute('stroke', '#C95D3A');
+              ringNum.className = 'font-sans tabular text-[25px] sm:text-[28px] font-extrabold text-warnorange leading-none mt-0.5';
+              ringSub.className = 'text-[18px] sm:text-[20px] font-extrabold text-warnorange tracking-tight leading-none';
+              ringWrap.style.transform = 'translateY(4px) scale(1)';
+            }
+          } else if (!ringSlot.classList.contains('ring-exiting')) {
+            ringSlot.classList.remove('ring-visible');
+            if (hudTimerEl) hudTimerEl.classList.remove('hud-timer-compact');
+            ringWrap.style.transform = 'translateY(4px) scale(1)';
           }
-        } else {
-          // Final pour step reached
-          ringArc.setAttribute('stroke-dashoffset', '0');
-          ringArc.setAttribute('stroke', `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--c-ok').trim()})`);
-          ringSub.textContent = '단계';
-          ringSub.className = 'text-[21px] sm:text-[24px] font-extrabold text-tealok tracking-tight leading-none';
-          ringNum.textContent = '끝';
-          ringNum.className = 'font-sans tabular text-[28px] sm:text-[32px] font-extrabold text-tealok leading-none mt-0.5';
-          ringWrap.style.transform = 'scale(1)';
+        } else if (!ringSlot.classList.contains('ring-exiting')) {
+          const hudTimerEl2 = document.getElementById('hudTimer');
+          ringSlot.classList.remove('ring-visible');
+          if (hudTimerEl2) hudTimerEl2.classList.remove('hud-timer-compact');
+          ringWrap.style.transform = 'translateY(4px) scale(1)';
         }
       }
 
@@ -3308,48 +3588,10 @@ export interface ScaleAdapter {
       refreshIcons();
     }
 
-    async function startBleScaleScan() {
-      triggerHaptic(18);
-      const resultsEl = document.getElementById('bleScanResults');
-      const btnText = document.getElementById('btnStartBleScanText');
-      if (btnText) btnText.textContent = '주변 저울 검색 중...';
-      if (resultsEl) {
-        resultsEl.innerHTML = '<p class="text-[11px] text-muted text-center py-4 animate-pulse">블루투스 저울 신호를 찾고 있습니다...</p>';
-      }
-
-      // Try real Web Bluetooth first when available (outside restricted preview)
-      let realConnected = false;
-      if (navigator.bluetooth && typeof navigator.bluetooth.requestDevice === 'function') {
-        try {
-          const device = await navigator.bluetooth.requestDevice({
-            acceptAllDevices: true,
-            optionalServices: ['00001820-0000-1000-8000-00805f9b34fb']
-          });
-          if (device) {
-            connectedBleDeviceName = device.name || 'BLE 저울';
-            state.scaleMode = 'ble';
-            persistState();
-            syncHeaderAndControls();
-            const badge = document.getElementById('bleStatusBadge');
-            if (badge) badge.textContent = `연결됨 (${connectedBleDeviceName})`;
-            realConnected = true;
-            closeModal('bleScaleModal');
-            showToast(`저울 연결됨: ${connectedBleDeviceName}`);
-          }
-        } catch (err) {
-          // User cancelled or sandbox blocks Web Bluetooth — show preview scan list
-        }
-      }
-
-      if (realConnected) {
-        if (btnText) btnText.textContent = '주변 BLE 저울 검색';
-        return;
-      }
-
-      setTimeout(() => {
-        if (btnText) btnText.textContent = '다시 검색';
-        if (!resultsEl) return;
-        resultsEl.innerHTML = MOCK_BLE_SCALES.map(d => {
+    function renderMockBleList(resultsEl, noteHtml = '') {
+      if (!resultsEl) return;
+      resultsEl.innerHTML = (noteHtml ? `<div class="rounded-xl bg-elevated/70 border border-borderline px-3 py-2 text-[11px] text-muted leading-snug mb-1.5">${noteHtml}</div>` : '') +
+        MOCK_BLE_SCALES.map(d => {
           const bars = d.rssi > -60 ? '신호 강함' : d.rssi > -70 ? '보통' : '약함';
           const isCur = state.scaleMode === 'ble' && connectedBleDeviceName === d.name;
           return `
@@ -3362,7 +3604,69 @@ export interface ScaleAdapter {
             </button>
           `;
         }).join('') + '<p class="text-[10px] text-muted/80 text-center pt-1">미리보기 환경에서는 가상 스캔 목록으로 연결 흐름을 테스트합니다.</p>';
-      }, 650);
+    }
+
+    async function startBleScaleScan() {
+      triggerHaptic(18);
+      const resultsEl = document.getElementById('bleScanResults');
+      const btnText = document.getElementById('btnStartBleScanText');
+      if (btnText) btnText.textContent = '주변 저울 검색 중...';
+      if (resultsEl) {
+        resultsEl.innerHTML = '<p class="text-[11px] text-muted text-center py-4 animate-pulse">블루투스 저울 신호를 찾고 있습니다...</p>';
+      }
+
+      const hasWebBle = !!(navigator.bluetooth && typeof navigator.bluetooth.requestDevice === 'function');
+      if (hasWebBle) {
+        try {
+          const device = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: BLE_OPTIONAL_SERVICES
+          });
+          if (device) {
+            if (btnText) btnText.textContent = 'GATT 연결 중...';
+            const res = await adapters.ble.attachDevice(device);
+            connectedBleDeviceName = device.name || 'BLE 저울';
+            state.scaleMode = 'ble';
+            persistState();
+            syncHeaderAndControls();
+            const badge = document.getElementById('bleStatusBadge');
+            if (badge) badge.textContent = `연결됨 (${connectedBleDeviceName})`;
+            if (btnText) btnText.textContent = '주변 BLE 저울 검색';
+            closeModal('bleScaleModal');
+            showToast(res.serviceFound
+              ? `저울 연결됨: ${connectedBleDeviceName}`
+              : `기기 연결됨(${connectedBleDeviceName}) · 무게 서비스 자동 탐색 필요`);
+            return;
+          }
+        } catch (err) {
+          const errName = err?.name || '';
+          const errMsg = err?.message || errName || '알 수 없는 오류';
+          if (btnText) btnText.textContent = '다시 검색';
+          const isCancel = errName === 'NotFoundError' || /cancel/i.test(errMsg);
+          if (resultsEl) {
+            const safeMsg = String(errMsg).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            resultsEl.innerHTML = `
+              <div class="rounded-xl bg-bg border border-borderline p-3 space-y-2 text-[11px] leading-snug">
+                <p class="font-bold text-ink">${isCancel ? '기기 선택이 취소되었거나 검색되지 않았습니다.' : 'BLE 연결 중 오류가 발생했습니다.'}</p>
+                <p class="font-mono text-[10px] text-muted break-words">${safeMsg}</p>
+                <ul class="list-disc pl-4 space-y-0.5 text-[10px] text-muted">
+                  <li>iOS 설정 → Bluefy → <b>Bluetooth</b> 허용 확인</li>
+                  <li>주소창이 <b>https://</b>인지 확인</li>
+                  <li>저울이 다른 앱(공식 앱 등)에 먼저 연결돼 있지 않은지 확인</li>
+                </ul>
+                <button type="button" onclick="renderMockBleList(document.getElementById('bleScanResults'))" class="w-full h-9 rounded-xl bg-elevated border border-borderline text-[11px] font-bold text-ink">가상 목록으로 테스트하기</button>
+              </div>
+            `;
+          }
+          showToast(isCancel ? 'BLE 기기 선택이 취소되었습니다.' : `BLE 오류: ${errMsg}`);
+          return;
+        }
+      }
+
+      setTimeout(() => {
+        if (btnText) btnText.textContent = '다시 검색';
+        renderMockBleList(resultsEl);
+      }, 450);
     }
 
     function connectPreviewBleScale(deviceName) {
@@ -4724,16 +5028,66 @@ export interface ScaleAdapter {
       });
     }
 
+    function getStepCards() {
+      return Array.from(document.querySelectorAll('#recipeStepsEditor > [data-step-card]'));
+    }
+
+    function getStepMin(card, kind) {
+      const cards = getStepCards();
+      const idx = cards.indexOf(card);
+      if (idx <= 0) return 0;
+      const prevCard = cards[idx - 1];
+      const prevVal = Number(prevCard.querySelector(kind === 'sec' ? '.step-sec' : '.step-target')?.value) || 0;
+      const maxVal = kind === 'sec' ? 300 : 500;
+      return Math.min(maxVal, prevVal + 1);
+    }
+
+    function setStepCardVal(card, kind, val, syncWheel = true) {
+      const maxVal = kind === 'sec' ? 300 : 500;
+      const clamped = Math.max(0, Math.min(maxVal, Math.round(val)));
+      const input = card.querySelector(kind === 'sec' ? '.step-sec' : '.step-target');
+      const disp = card.querySelector(kind === 'sec' ? '.step-sec-display' : '.step-target-display');
+      if (input) input.value = clamped;
+      if (disp) disp.textContent = kind === 'sec' ? formatMmSsShort(clamped) : `${clamped}g`;
+      if (syncWheel) syncStepMiniWheel(card, kind, clamped, true);
+      return clamped;
+    }
+
+    function enforceStepOrder(changedCard, kind) {
+      const cards = getStepCards();
+      const startIdx = cards.indexOf(changedCard);
+      if (startIdx < 0) return;
+      const maxVal = kind === 'sec' ? 300 : 500;
+      const sel = kind === 'sec' ? '.step-sec' : '.step-target';
+      let prevVal = Number(cards[startIdx].querySelector(sel)?.value) || 0;
+      for (let i = startIdx + 1; i < cards.length; i++) {
+        const c = cards[i];
+        const cur = Number(c.querySelector(sel)?.value) || 0;
+        const needed = Math.min(maxVal, prevVal + 1);
+        if (cur < needed) {
+          prevVal = setStepCardVal(c, kind, needed, true);
+        } else {
+          prevVal = cur;
+        }
+      }
+      if (kind === 'weight') refreshStepAddedBadges();
+    }
+
     function adjustStepTime(btn, deltaSec) {
       const card = btn.closest('[data-step-card]');
       if (!card) return;
       const input = card.querySelector('.step-sec');
-      const disp = card.querySelector('.step-sec-display');
       const cur = Number(input.value) || 0;
-      const next = Math.max(0, Math.min(300, cur + deltaSec));
-      input.value = next;
-      if (disp) disp.textContent = formatMmSsShort(next);
-      syncStepMiniWheel(card, 'sec', next, true);
+      const minVal = getStepMin(card, 'sec');
+      const rawNext = cur + deltaSec;
+      if (deltaSec < 0 && cur <= minVal && minVal > 0) {
+        triggerHaptic(6);
+        showToast(`이전 차수(${formatMmSsShort(minVal - 1)})보다 커야 합니다`);
+        return;
+      }
+      const next = Math.max(minVal, Math.min(300, rawNext));
+      setStepCardVal(card, 'sec', next, true);
+      enforceStepOrder(card, 'sec');
       triggerHaptic(8);
       playTick(deltaSec > 0);
     }
@@ -4742,12 +5096,17 @@ export interface ScaleAdapter {
       const card = btn.closest('[data-step-card]');
       if (!card) return;
       const input = card.querySelector('.step-target');
-      const disp = card.querySelector('.step-target-display');
       const cur = Number(input.value) || 0;
-      const next = Math.max(0, Math.min(500, cur + deltaG));
-      input.value = next;
-      if (disp) disp.textContent = `${next}g`;
-      syncStepMiniWheel(card, 'weight', next, true);
+      const minVal = getStepMin(card, 'weight');
+      const rawNext = cur + deltaG;
+      if (deltaG < 0 && cur <= minVal && minVal > 0) {
+        triggerHaptic(6);
+        showToast(`이전 차수(${minVal - 1}g)보다 커야 합니다`);
+        return;
+      }
+      const next = Math.max(minVal, Math.min(500, rawNext));
+      setStepCardVal(card, 'weight', next, true);
+      enforceStepOrder(card, 'weight');
       refreshStepAddedBadges();
       triggerHaptic(8);
       playTick(deltaG > 0);
@@ -4817,14 +5176,20 @@ export interface ScaleAdapter {
         const dirUp = idx > last;
         el.dataset.lastIdx = String(idx);
         const card = el.closest('[data-step-card]');
+        let finalIdx = idx;
         if (card) {
-          const input = card.querySelector(kind === 'sec' ? '.step-sec' : '.step-target');
-          const disp = card.querySelector(kind === 'sec' ? '.step-sec-display' : '.step-target-display');
-          if (input) input.value = idx;
-          if (disp) disp.textContent = kind === 'sec' ? formatMmSsShort(idx) : `${idx}g`;
+          const minVal = getStepMin(card, kind);
+          if (idx < minVal) {
+            finalIdx = minVal;
+            el.dataset.lastIdx = String(finalIdx);
+            setStepCardVal(card, kind, finalIdx, true);
+          } else {
+            setStepCardVal(card, kind, finalIdx, false);
+          }
+          enforceStepOrder(card, kind);
           if (kind === 'weight') refreshStepAddedBadges();
         }
-        highlightStepMiniWheel(el, idx);
+        highlightStepMiniWheel(el, finalIdx);
         triggerHaptic(6);
         playTick(dirUp);
       }
@@ -4833,12 +5198,15 @@ export interface ScaleAdapter {
     function pickStepWheelVal(btn, kind, val) {
       const card = btn.closest('[data-step-card]');
       if (!card) return;
-      const input = card.querySelector(kind === 'sec' ? '.step-sec' : '.step-target');
-      const disp = card.querySelector(kind === 'sec' ? '.step-sec-display' : '.step-target-display');
-      if (input) input.value = val;
-      if (disp) disp.textContent = kind === 'sec' ? formatMmSsShort(val) : `${val}g`;
+      const minVal = getStepMin(card, kind);
+      const maxVal = kind === 'sec' ? 300 : 500;
+      const clamped = Math.max(minVal, Math.min(maxVal, val));
+      if (val < minVal && minVal > 0) {
+        showToast(kind === 'sec' ? `이전 차수(${formatMmSsShort(minVal - 1)})보다 커야 합니다` : `이전 차수(${minVal - 1}g)보다 커야 합니다`);
+      }
+      setStepCardVal(card, kind, clamped, true);
+      enforceStepOrder(card, kind);
       if (kind === 'weight') refreshStepAddedBadges();
-      syncStepMiniWheel(card, kind, val, true);
       triggerHaptic(10);
       playTick(true);
     }
@@ -4967,7 +5335,21 @@ export interface ScaleAdapter {
         label: row.querySelector('.step-label').value.trim(),
         startSec: Number(row.querySelector('.step-sec').value) || 0,
         targetWeight: Number(row.querySelector('.step-target').value) || 0
-      })).sort((a, b) => a.startSec - b.startSec);
+      }));
+
+      for (let i = 1; i < rawSteps.length; i++) {
+        const prevStep = rawSteps[i - 1];
+        const curStep = rawSteps[i];
+        const label = curStep.label || `${i + 1}단계`;
+        if (curStep.startSec <= prevStep.startSec) {
+          showToast(`${label} 시간은 이전 차수(${formatMmSsShort(prevStep.startSec)})보다 커야 합니다`);
+          return null;
+        }
+        if (curStep.targetWeight <= prevStep.targetWeight) {
+          showToast(`${label} 누적 물양은 이전 차수(${prevStep.targetWeight}g)보다 커야 합니다`);
+          return null;
+        }
+      }
 
       let prev = 0;
       const steps = rawSteps.map(s => {
@@ -5807,41 +6189,69 @@ export interface ScaleAdapter {
 
     const GEAR_CATALOG = {
       dripper: {
-        'Hario (하리오)': ['V60 01', 'V60 02', 'Switch 02', 'Mugen'],
-        'CAFEC (카펙)': ['Flower 01', 'Flower 02', 'Deep 27'],
-        'Origami (오리가미)': ['Origami S', 'Origami M'],
-        'Kalita (칼리타)': ['Wave 155', 'Wave 185', '101 사다리꼴', '102 사다리꼴'],
-        'Fellow (펠로우)': ['Stagg X'],
-        'AeroPress (에어로프레스)': ['AeroPress Original', 'AeroPress Clear'],
-        'Kono (코노)': ['Meimon 2인'],
-        'Orea (오레아)': ['Orea V4'],
-        'April (에이프릴)': ['April Brewer']
+        'Hario (하리오)': ['V60 01', 'V60 02', 'V60 03', 'V60 Neo', 'Switch 02 (Glass)', 'Switch 02 (Ceramic)', 'Switch 03', 'Mugen', 'Pegasus', 'W60', 'Drip-Assist', 'V60 Tetsu Kasuya'],
+        'CAFEC (카펙)': ['Flower 01', 'Flower 02', 'Deep 27', 'Tritan Flower 01', 'Tritan Flower 02'],
+        'Origami (오리가미)': ['Origami S', 'Origami M', 'Origami Air S', 'Origami Air M'],
+        'Kalita (칼리타)': ['Wave 155', 'Wave 185', 'Tsubame 155', 'Tsubame 185', '101 사다리꼴', '102 사다리꼴', '103 사다리꼴'],
+        'Orea (오레아)': ['Orea O1', 'Orea O1 Steel', 'Orea O2', 'Orea V3 155', 'Orea V3 185', 'Orea V4 Wide', 'Orea V4 Narrow', 'Orea Z1', 'Orea Porcelain', 'Orea Glass', 'Orea Big Boy'],
+        'HELLO WORLD (구 UFO)': ['V3 01 Dripper', 'V3 02 Dripper', 'V3 01 X Center Coffee', 'Ceramic Dripper', 'V2 Dripper (구 UFO)'],
+        'April (에이프릴)': ['April Brewer', 'April Ceramic', 'April Glass'],
+        'Fellow (펠로우)': ['Stagg X', 'Stagg XF'],
+        'Timemore (타임모어)': ['Crystal Eye 01', 'Crystal Eye 02', 'B75'],
+        'Kono (코노)': ['Meimon 2인', 'Meimon 4인', 'MDK-21'],
+        'AeroPress (에어로프레스)': ['AeroPress Original', 'AeroPress Clear', 'AeroPress Go', 'AeroPress XL'],
+        'Chemex (케멕스)': ['Chemex 3컵', 'Chemex 6컵', 'Chemex 8컵'],
+        'Clever (클레버)': ['Clever Dripper S', 'Clever Dripper L'],
+        'Torch (토치)': ['Mountain Dripper', 'Donut Dripper'],
+        'Loveramics (러버라믹스)': ['Strong', 'Sweet', 'Mellow'],
+        'Graycano (그레이카노)': ['Graycano Dripper'],
+        'CT62': ['CT62 Dripper'],
+        'Melitta (멜리타)': ['1x2', '1x4', 'Aroma Signature'],
+        'Tricolate / Pulsar': ['Tricolate Brewer', 'NextLevel Pulsar'],
+        'Nucleus / Paragon': ['Paragon V1', 'Paragon V2'],
+        'Solo / LilyDrip / 기타': ['Sworksdesign Bottomless', 'Solo Dripper', 'Cafec Deep 45', 'Stagg [X] Solo', 'Sibarist Cone', 'Gina Smart']
       },
       filter: {
-        'Hario (하리오)': ['V60 01 화이트', 'V60 01 내추럴', 'V60 02 화이트', 'V60 02 내추럴', 'Switch 02 필터'],
-        'CAFEC (카펙)': ['아바카 01', '아바카 02', '아바카 플러스 01', '아바카 플러스 02', 'TH-1 (라이트)', 'TH-2 (미디엄)', 'TH-3 (다크)', 'Deep 27 필터'],
-        'Kalita (칼리타)': ['웨이브 155 화이트', '웨이브 185 화이트', '웨이브 155 내추럴', '웨이브 185 내추럴', '101 사다리꼴', '102 사다리꼴'],
-        'Sibarist (시바리스트)': ['FAST 01', 'FAST 02', 'FAST Flat', 'B3'],
-        'Origami (오리가미)': ['콘 필터 S', '콘 필터 M'],
-        'Orea / April': ['Orea Flat 필터', 'April Paper 필터'],
-        'AeroPress (에어로프레스)': ['페이퍼 마이크로필터', '메탈 필터'],
-        '기타': ['융 필터 (넬)', '메탈/스테인리스 필터', '무표백 일반 필터']
+        'Hario (하리오)': ['V60 01 화이트', 'V60 01 내추럴', 'V60 01 일본판(박스)', 'V60 02 화이트', 'V60 02 내추럴', 'V60 02 박스(일본판)', 'V60 02 봉투형(네덜란드)', 'V60 02 40매(VCF-02-40W)', 'V60 03 화이트', 'V60 03 내추럴', 'Mugen 전용 필터', 'Switch 02 필터', 'Switch 03 필터', 'Pegasus 01 필터', 'Pegasus 02 필터', 'W60 전용 필터'],
+        'CAFEC (카펙)': ['아바카 01', '아바카 02', '아바카 04', '아바카 플러스 01', '아바카 플러스 02', 'TH-1 (라이트) 01', 'TH-1 (라이트) 02', 'TH-2 (미디엄) 01', 'TH-2 (미디엄) 02', 'TH-3 (다크) 01', 'TH-3 (다크) 02', 'T-90 (미디엄 다크)', 'T-92 (라이트)', 'T-83 (다크)', 'Deep 27 필터', 'Flower 사다리꼴 101', 'Flower 사다리꼴 102'],
+        'Kalita (칼리타)': ['웨이브 155 화이트', '웨이브 155 내추럴', '웨이브 185 화이트', '웨이브 185 내추럴', 'KWF-155', 'KWF-185', 'FP-101 화이트', 'FP-101 내추럴', 'FP-102 화이트', 'FP-102 내추럴', 'FP-103 화이트', '101 사다리꼴', '102 사다리꼴', '103 사다리꼴'],
+        'Sibarist (시바리스트)': ['FAST 01', 'FAST 02', 'FAST Flat', 'FAST Cone', 'B3', 'B3 Hybrid', 'FAST Booster', 'AeroPress FAST'],
+        'HIFLUX (하이플럭스)': ['HIFLUX V01 (콘)', 'HIFLUX V02 (콘)', 'HIFLUX 콘 폴딩 V', 'HIFLUX 155 웨이브', 'HIFLUX 185 웨이브', 'HIFLUX 165 플랫'],
+        'Origami (오리가미)': ['콘 필터 S (CUP2) 화이트', '콘 필터 S (CUP2) 내추럴', '콘 필터 M (CUP4) 화이트', '콘 필터 M (CUP4) 내추럴', '웨이브 필터 S (CUP2)', '웨이브 필터 M (CUP4)', 'CAFEC 제조 아바카 콘 S', 'CAFEC 제조 아바카 콘 M', 'HIFLUX V01/155 (호환)', 'HIFLUX V02/185 (호환)'],
+        'Orea / April': ['Orea Wave 155', 'Orea Wave 185', 'Orea Type G (155)', 'Orea Type G (185)', 'Orea Flat 155', 'Orea Flat 185', 'Orea Abaca Flat', 'Orea Big Boy 필터', 'Orea Negotiator', 'Orea Z1 필터', 'April Paper 155', 'April Paper 185', 'April Abaca 155'],
+        'HELLO WORLD (구 UFO)': ['Type A Filter 01 (V3 01)', 'Type F 01 Filter', 'Type F 02 Filter', 'Sibarist FAST UFO 01', 'Sibarist FAST UFO 02'],
+        'Fellow (펠로우)': ['Stagg X 필터', 'Stagg XF 필터'],
+        'Chemex (케멕스)': ['본드 스퀘어 (화이트)', '본드 서클 (화이트)', '하프문 3컵 (화이트)', '언블리치드 스퀘어', '언블리치드 서클'],
+        'AeroPress (에어로프레스)': ['페이퍼 마이크로필터', 'XL 필터', 'Prismo용 필터', 'Aesir 필터', '메탈 필터 (스틸)'],
+        'Timemore (타임모어)': ['V60용 01 필터', 'V60용 02 필터', 'B75 플랫 필터'],
+        'Kono (코노)': ['2인 원뿔 필터', '4인 원뿔 필터'],
+        'Melitta / Clever': ['멜리타 1x1', '멜리타 1x2', '멜리타 1x4', '멜리타 아로마/대나무', '클레버 전용 필터'],
+        'Tricolate / Pulsar': ['Tricolate 필터', 'Pulsar 필터', 'Graycano 필터'],
+        '기타 / 재사용': ['다이소 드리퍼 필터', '무표백 일반 필터', '대나무 필터', '코튼/천 필터', '융 필터 (넬)', '메탈/스테인리스 필터', '골드 필터', '세라믹 필터']
       },
       grinder: {
         'Comandante (코만단테)': ['C40 MK4', 'C40 Red Clix', 'C60 Baracuda', 'X25 Trailmaster'],
-        '1Zpresso (원지프레소)': ['ZP6 Special', 'K-Ultra', 'X-Ultra', 'J-Ultra', 'Q Air'],
-        'KINGrinder (킹그라인더)': ['K6'],
-        'Timemore (타임모어)': ['C2', 'C3 / C3S', 'C3 ESP', 'Sculptor 064', 'Sculptor 078', 'Sculptor 078S'],
-        'Fellow (펠로우)': ['Ode Gen 2', 'Opus'],
-        'Kinu (키누)': ['M47 Phoenix'],
-        'Pietro (피에트로)': ['Pro Brewing'],
-        'Option-O (옵션오)': ['Lagom Mini', 'Lagom P64'],
-        'Varia (바리아)': ['VS3 Gen 2'],
-        'Niche (니치)': ['Niche Zero'],
-        'DF (디에프)': ['DF54', 'DF64 Gen 2'],
-        'Baratza (바라짜)': ['Encore ESP'],
-        'Mahlkönig (말코닉)': ['X54'],
-        'Porlex (폴렉스)': ['Mini II']
+        '1Zpresso (원지프레소)': ['ZP6 Special', 'K-Ultra', 'K-Max', 'X-Ultra', 'X-Pro', 'J-Ultra', 'J-Max', 'Q2 S', 'Q Air'],
+        'KINGrinder (킹그라인더)': ['K6', 'K4', 'K2', 'P2'],
+        'Timemore (타임모어)': ['C2', 'C3 / C3S', 'C3 ESP', 'S3', 'Chestnut X', 'Sculptor 064', 'Sculptor 064S', 'Sculptor 078', 'Sculptor 078S'],
+        'Fellow (펠로우)': ['Ode Gen 1', 'Ode Gen 2', 'Ode SSP MP', 'Opus'],
+        'Kinu (키누)': ['M47 Phoenix', 'M47 Classic', 'M47 Simplicity'],
+        'Pietro (피에트로)': ['Pro Brewing', 'Multi-Purpose'],
+        'Option-O (옵션오)': ['Lagom Mini', 'Lagom Casa', 'Lagom P64', 'Lagom P100'],
+        'Varia (바리아)': ['VS3 Gen 2', 'VS6'],
+        'Niche (니치)': ['Niche Zero', 'Niche Duo Filter'],
+        'DF (디에프)': ['DF54', 'DF64 Gen 2', 'DF83V'],
+        'Baratza (바라짜)': ['Encore', 'Encore ESP', 'Virtuoso+', 'Vario W+'],
+        'Mahlkönig (말코닉)': ['EK43 / EK43S', 'X54'],
+        'Weber (웨버)': ['EG-1', 'Key MK2'],
+        'Zerno (제르노)': ['Zerno Z1'],
+        'Eureka (유레카)': ['Mignon Filtro', 'Mignon Crono', 'Mignon Specialita'],
+        'Wilfa (윌파)': ['Uniform', 'Svart Aroma'],
+        'Femobook (페모북)': ['A2', 'A4Z', 'A68'],
+        'MHW-3BOMBER': ['R3 Blade'],
+        'Etzinger (엣징거)': ['etz-I Trim'],
+        'Porlex (폴렉스)': ['Mini II', 'Tall II'],
+        'Hario (하리오)': ['Skerton Pro', 'Mini Mill Slim+']
       },
       scale: {
         'Acaia (아카이아)': ['Pearl S', 'Pearl 2021', 'Lunar'],
@@ -5857,12 +6267,6 @@ export interface ScaleAdapter {
         'Timemore (타임모어)': ['Fish Youth', 'Fish Smart'],
         'Hario (하리오)': ['Buono (부오노)'],
         'Kalita (칼리타)': ['Wave Pot']
-      },
-      filter: {
-        'CAFEC (카펙)': ['Abaca 01', 'Abaca 02', 'TH-1', 'TH-2', 'TH-3'],
-        'Hario (하리오)': ['V60 01 화이트', 'V60 02 화이트'],
-        'Kalita (칼리타)': ['Wave 155', 'Wave 185'],
-        'Sibarist (시바리스트)': ['FAST Cone / Flat']
       }
     };
 
@@ -5883,6 +6287,7 @@ export interface ScaleAdapter {
       if (n.includes('원지') || n.includes('1zpresso') || n.includes('zp6') || n.includes('k-ultra')) return '1Zpresso';
       if (n.includes('브루이스타') || n.includes('brewista')) return 'Brewista';
       if (n.includes('에어로') || n.includes('aeropress')) return 'AeroPress';
+      if (n.includes('hello world') || n.includes('helloworld') || n.includes('헬로월드') || n.includes('ufo')) return 'HELLO WORLD';
       if (n.includes('시바리스트') || n.includes('sibarist')) return 'Sibarist';
       if (n.includes('킹그라인더') || n.includes('kingrinder') || n.includes('k6')) return 'KINGrinder';
       if (n.includes('옵션오') || n.includes('option-o') || n.includes('lagom')) return 'Option-O';
@@ -5936,6 +6341,8 @@ export interface ScaleAdapter {
     }
 
     // Manufacturer & reference grind ranges per model (grounded via BrewMark / manufacturer guides)
+    // User zero-point calibration: handle free-fall drop = 1 click (1Zpresso = 0.1)
+    const GRIND_ZERO_RULE = { label: '손잡이 자중 낙하 = 1클릭 (1Zpresso 0.1)', standardStart: 1, oneZpressoStart: 0.1 };
     const GRINDER_GUIDES = {
       // Comandante (30μm/click standard, 15μm Red Clix)
       'C40 MK4': { unit: '클릭', min: 1, max: 40, step: 1, def: 22, hint: '30μm/클릭 · 에스프레소 6–13 · 푸어오버 16–34 (V60 20–22) · 프렌치프레스 26–40' },
@@ -5944,11 +6351,11 @@ export interface ScaleAdapter {
       'X25 Trailmaster': { unit: '클릭', min: 1, max: 40, step: 1, def: 22, hint: '아웃도어 휴대용 · C40과 유사한 기준 (V60 20–24클릭)' },
 
       // 1Zpresso (split dual scroll wheel: 정수 . 소수점)
-      'ZP6 Special': { dual: true, intMin: 0, intMax: 9, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수 (큰 눈금)', decLabel: '소수점 (클릭)', unit: '번', min: 0, max: 9, step: 0.1, def: 4.5, hint: '90클릭/회전 · 1숫자=10클릭 · 필터 전용 권장 4.0–6.0 (에스프레소 불가)' },
+      'ZP6 Special': { dual: true, intMin: 0, intMax: 9, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수 (큰 눈금)', decLabel: '소수점 (클릭)', unit: '번', min: 0.1, max: 9, step: 0.1, def: 4.5, hint: '90클릭/회전 · 1숫자=10클릭 · 필터 전용 권장 4.0–6.0 (에스프레소 불가)' },
       'K-Ultra': { dual: true, intMin: 0, intMax: 10, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수 (큰 눈금)', decLabel: '소수점 (클릭)', unit: '번', min: 2, max: 10, step: 0.1, def: 7.8, hint: '100클릭/회전 · 에스프레소 ~3.9(39) · V60 7.2–8.2(72–82) · 프렌치프레스 ~9.5(95)' },
-      'X-Ultra': { dual: true, intMin: 0, intMax: 4, decMin: 0, decMax: 59, clicksPerInt: 60, intLabel: '회전 (바퀴)', decLabel: '세부 클릭', unit: '바퀴', min: 0, max: 4, step: 0.1, def: 1.5, hint: '60클릭/회전 · 12.5μm/클릭 · 에스프레소 0.2–0.4 · 푸어오버 약 1.2–1.9바퀴(70–110)' },
-      'J-Ultra': { dual: true, intMin: 0, intMax: 5, decMin: 0, decMax: 99, clicksPerInt: 100, intLabel: '회전 (바퀴)', decLabel: '세부 클릭', unit: '바퀴', min: 0, max: 5, step: 0.1, def: 2.3, hint: '100클릭/회전 · 8μm 초미세 에스프레소 특화 · 필터 약 2.0–2.7바퀴(200–270)' },
-      'Q Air': { dual: true, intMin: 0, intMax: 3, decMin: 0, decMax: 29, clicksPerInt: 30, intLabel: '회전 (바퀴)', decLabel: '세부 클릭', unit: '바퀴', min: 0, max: 3, step: 0.1, def: 2.0, hint: '30클릭/회전 · 약 2바퀴(60클릭) 부근 푸어오버 기준' },
+      'X-Ultra': { dual: true, intMin: 0, intMax: 4, decMin: 0, decMax: 59, clicksPerInt: 60, intLabel: '회전 (바퀴)', decLabel: '세부 클릭', unit: '바퀴', min: 0.1, max: 4, step: 0.1, def: 1.5, hint: '60클릭/회전 · 12.5μm/클릭 · 에스프레소 0.2–0.4 · 푸어오버 약 1.2–1.9바퀴(70–110)' },
+      'J-Ultra': { dual: true, intMin: 0, intMax: 5, decMin: 0, decMax: 99, clicksPerInt: 100, intLabel: '회전 (바퀴)', decLabel: '세부 클릭', unit: '바퀴', min: 0.1, max: 5, step: 0.1, def: 2.3, hint: '100클릭/회전 · 8μm 초미세 에스프레소 특화 · 필터 약 2.0–2.7바퀴(200–270)' },
+      'Q Air': { dual: true, intMin: 0, intMax: 3, decMin: 0, decMax: 29, clicksPerInt: 30, intLabel: '회전 (바퀴)', decLabel: '세부 클릭', unit: '바퀴', min: 0.1, max: 3, step: 0.1, def: 2.0, hint: '30클릭/회전 · 약 2바퀴(60클릭) 부근 푸어오버 기준' },
 
       // KINGrinder
       'K6': { unit: '클릭', min: 1, max: 240, step: 1, def: 100, hint: '48mm 버 · 16μm/클릭 · 총 240클릭 · 공식 푸어오버/사이폰 90–120클릭' },
@@ -5966,12 +6373,12 @@ export interface ScaleAdapter {
       'Opus': { unit: '번', min: 1, max: 11, step: 0.2, def: 6.3, hint: '40mm 코니컬 · 에스프레소 1–2(1.2) · 푸어오버 5.5–7.5(6.3) · 프렌치프레스 ~9' },
 
       // Kinu & Pietro
-      'M47 Phoenix': { unit: '회전', min: 0.8, max: 5.5, step: 0.1, def: 3.5, hint: '10클릭=0.1회전 · 푸어오버 약 3.0–4.2회전' },
+      'M47 Phoenix': { dual: true, intMin: 0, intMax: 5, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '회전', min: 0.8, max: 5.5, step: 0.1, def: 3.5, hint: '10클릭=0.1회전 · 푸어오버 약 3.0–4.2회전' },
       'Pro Brewing': { unit: '번', min: 1, max: 10, step: 0.2, def: 6, hint: '필터 특화 M-Modal 버 · 푸어오버 5.5–7.5' },
 
       // Option-O
       'Lagom Mini': { unit: '눈금', min: 0, max: 35, step: 0.5, def: 21, hint: 'Moonshine/Obsydian 버 · 에스프레소 ~6.3 · V60 푸어오버 ~21.2' },
-      'Lagom P64': { unit: '번', min: 0, max: 10, step: 0.1, def: 5.4, hint: '64mm 무단계(0.1=10μm) · 에스프레소 ~1.1 · 푸어오버 ~5.4 · 프렌치프레스 ~6.4' },
+      'Lagom P64': { dual: true, intMin: 0, intMax: 10, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 0, max: 10, step: 0.1, def: 5.4, hint: '64mm 무단계(0.1=10μm) · 에스프레소 ~1.1 · 푸어오버 ~5.4 · 프렌치프레스 ~6.4' },
 
       // Varia / Niche / DF / Baratza / Mahlkönig / Porlex
       'VS3 Gen 2': { unit: '번', min: 0, max: 19, step: 0.2, def: 9, hint: '에스프레소 1–3(2.1) · 모카 3–6(4.5) · V60 9 · 플랫바텀 10 · 프렌치프레스 12–15' },
@@ -5980,6 +6387,46 @@ export interface ScaleAdapter {
       'DF64 Gen 2': { unit: '번', min: 0, max: 90, step: 1, def: 55, hint: '64mm 무단계 · 에스프레소 10–20 · 푸어오버 50–65' },
       'Encore ESP': { unit: '번', min: 1, max: 40, step: 1, def: 24, hint: '1–20 에스프레소 미세피치 · 21–40 필터/푸어오버 권장' },
       'X54': { unit: '번', min: 1, max: 35, step: 1, def: 20, hint: '54mm 홈 올라운더 · 에스프레소 ~3.1 · 푸어오버 ~20(18–23) · 프렌치프레스 ~29.9' },
+      'K-Max': { dual: true, intMin: 0.1, intMax: 9, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '클릭', unit: '번', min: 0.1, max: 9, step: 0.1, def: 7.2, hint: '90클릭/회전 · 에스프레소 ~3.5 · V60 6.5–8.0' },
+      'X-Pro': { dual: true, intMin: 0.1, intMax: 4, decMin: 0, decMax: 59, clicksPerInt: 60, intLabel: '회전', decLabel: '클릭', unit: '바퀴', min: 0.1, max: 4, step: 0.1, def: 2.0, hint: '60클릭/회전 · 12.5μm/클릭 · 푸어오버 1.5–2.4바퀴' },
+      'J-Max': { dual: true, intMin: 0.1, intMax: 5, decMin: 0, decMax: 99, clicksPerInt: 100, intLabel: '회전', decLabel: '클릭', unit: '바퀴', min: 0.1, max: 5, step: 0.1, def: 2.4, hint: '90클릭/회전 · 에스프레소 특화 · 필터 ~2.1–2.7바퀴' },
+      'Q2 S': { dual: true, intMin: 0.1, intMax: 3, decMin: 0, decMax: 29, clicksPerInt: 30, intLabel: '회전', decLabel: '클릭', unit: '바퀴', min: 0.1, max: 3, step: 0.1, def: 2.0, hint: '30클릭/회전 · 휴대용 · 푸어오버 ~1.8–2.2바퀴' },
+      'K4': { unit: '클릭', min: 1, max: 240, step: 1, def: 100, hint: '티타늄 코팅 버 · 16μm/클릭 · 푸어오버 90–120클릭' },
+      'K2': { unit: '클릭', min: 1, max: 200, step: 1, def: 85, hint: '18μm/클릭 · 푸어오버 75–100클릭' },
+      'P2': { unit: '클릭', min: 1, max: 60, step: 1, def: 22, hint: '경량 7날 버 · 푸어오버 18–26클릭' },
+      'S3': { dual: true, intMin: 0, intMax: 9, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 0.5, max: 9, step: 0.1, def: 6.5, hint: '15μm/클릭 · 외부 다이얼 · 푸어오버 5.5–7.5' },
+      'Chestnut X': { unit: '클릭', min: 1, max: 30, step: 1, def: 18, hint: 'S2C890 42mm · 푸어오버 14–20클릭' },
+      'Sculptor 064S': { dual: true, intMin: 0, intMax: 15, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 0.5, max: 15, step: 0.1, def: 6.5, hint: '64mm 스텝리스 · 푸어오버 5.5–8.0' },
+      'Ode Gen 1': { dual: true, intMin: 1, intMax: 11, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 1, max: 11, step: 0.1, def: 3.0, hint: '기본 버 · 푸어오버 2–4' },
+      'Ode SSP MP': { dual: true, intMin: 1, intMax: 11, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 1, max: 11, step: 0.1, def: 5.0, hint: 'SSP MP 64mm · 푸어오버 4.2–6.0' },
+      'M47 Classic': { dual: true, intMin: 0, intMax: 5, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 0.5, max: 5.5, step: 0.1, def: 3.5, hint: '10μm/눈금 · 푸어오버 3.2–4.2' },
+      'M47 Simplicity': { dual: true, intMin: 0, intMax: 5, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 0.5, max: 5.5, step: 0.1, def: 3.5, hint: '10μm/눈금 · 푸어오버 3.2–4.2' },
+      'Multi-Purpose': { dual: true, intMin: 0, intMax: 10, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 0.5, max: 10, step: 0.1, def: 5.5, hint: '플랫 버 수직 핸드 · 푸어오버 4.8–7.0' },
+      'Lagom Casa': { dual: true, intMin: 1, intMax: 10, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 1, max: 10, step: 0.1, def: 5.5, hint: 'Mizen 48/65 코니컬 · 푸어오버 4.8–6.8' },
+      'Lagom P100': { dual: true, intMin: 0, intMax: 10, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 0.5, max: 10, step: 0.1, def: 5.8, hint: '98mm 플랫 버 · 푸어오버 5.0–7.2' },
+      'VS6': { dual: true, intMin: 1, intMax: 20, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 1, max: 20, step: 0.1, def: 9.0, hint: '58mm 호환 플랫 버 · 푸어오버 7.5–11.0' },
+      'Niche Duo Filter': { unit: '번', min: 1, max: 50, step: 1, def: 28, hint: '83mm 필터 전용 플랫 버 · 푸어오버 22–35' },
+      'DF83V': { unit: '번', min: 1, max: 90, step: 1, def: 55, hint: '83mm 가변 RPM · 푸어오버 45–68' },
+      'Encore': { unit: '번', min: 1, max: 40, step: 1, def: 18, hint: '40단계 · 푸어오버 14–22' },
+      'Virtuoso+': { unit: '번', min: 1, max: 40, step: 1, def: 16, hint: 'M2 코니컬 버 · 푸어오버 13–20' },
+      'Vario W+': { dual: true, intMin: 1, intMax: 10, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 1, max: 10, step: 0.1, def: 6.5, hint: '54mm 스틸/세라믹 버 · 푸어오버 5.5–7.5' },
+      'EK43 / EK43S': { dual: true, intMin: 1, intMax: 16, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 1, max: 16, step: 0.1, def: 8.5, hint: '98mm 플랫 버 · 푸어오버 7.0–10.5' },
+      'EG-1': { dual: true, intMin: 0, intMax: 8, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 0.5, max: 8, step: 0.1, def: 4.0, hint: '80mm 플랫 버 · 푸어오버 3.2–4.8' },
+      'Key MK2': { dual: true, intMin: 1, intMax: 12, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 1, max: 12, step: 0.1, def: 7.5, hint: '83mm 코니컬 · 푸어오버 6.5–8.8' },
+      'Zerno Z1': { dual: true, intMin: 1, intMax: 12, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 1, max: 12, step: 0.1, def: 6.5, hint: '64mm SSP · 푸어오버 5.5–7.8' },
+      'Mignon Filtro': { dual: true, intMin: 0, intMax: 10, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 0, max: 10, step: 0.1, def: 5.5, hint: '50mm 필터 전용 · 푸어오버 4.5–6.5' },
+      'Mignon Crono': { dual: true, intMin: 0, intMax: 10, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 0, max: 10, step: 0.1, def: 5.2, hint: '50mm 플랫 버 · 푸어오버 4.2–6.2' },
+      'Mignon Specialita': { dual: true, intMin: 0, intMax: 10, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 0, max: 10, step: 0.1, def: 5.8, hint: '55mm 플랫 버 · 푸어오버 4.8–6.8' },
+      'Uniform': { unit: '번', min: 1, max: 41, step: 1, def: 24, hint: '58mm 플랫 버 · 푸어오버 19–29' },
+      'Svart Aroma': { dual: true, intMin: 1, intMax: 10, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 1, max: 10, step: 0.1, def: 5.5, hint: '필터 구간(AEROPRESS~FILTER) 기준' },
+      'A2': { unit: '클릭', min: 1, max: 60, step: 1, def: 32, hint: '포터블 전동 · 푸어오버 28–38클릭' },
+      'A4Z': { dual: true, intMin: 1, intMax: 10, decMin: 0, decMax: 9, clicksPerInt: 10, intLabel: '정수', decLabel: '소수점', unit: '번', min: 1, max: 10, step: 0.1, def: 6.0, hint: '48mm ZP6계열 버 · 푸어오버 5.0–7.2' },
+      'A68': { unit: '클릭', min: 1, max: 120, step: 1, def: 75, hint: '68mm 코니컬 · 푸어오버 62–90클릭' },
+      'R3 Blade': { unit: '클릭', min: 1, max: 120, step: 1, def: 62, hint: '16μm/클릭 · 푸어오버 52–74클릭' },
+      'etz-I Trim': { unit: '클릭', min: 1, max: 88, step: 1, def: 48, hint: '외부 링 버 · 푸어오버 40–58클릭' },
+      'Tall II': { unit: '클릭', min: 1, max: 16, step: 1, def: 8, hint: '세라믹 버 · 푸어오버 7–9클릭' },
+      'Skerton Pro': { unit: '클릭', min: 1, max: 20, step: 1, def: 9, hint: '세라믹 버 · 푸어오버 7–11클릭' },
+      'Mini Mill Slim+': { unit: '클릭', min: 1, max: 20, step: 1, def: 10, hint: '세라믹 버 · 푸어오버 8–12클릭' },
       'Mini II': { unit: '클릭', min: 1, max: 16, step: 1, def: 8, hint: '세라믹 버 휴대용 · 에어로 5–7 · 푸어오버 7–9 · 프렌치프레스 10–13' }
     };
 
@@ -6017,6 +6464,46 @@ export interface ScaleAdapter {
       'DF64 Gen 2':     { fine: 15.0,v60: 55.0, coarse: 80.0 },
       'Encore ESP':     { fine: 10,  v60: 25,   coarse: 38 },
       'X54':            { fine: 3.1, v60: 20.0, coarse: 31.0 },
+      'K-Max':          { fine: 3.5, v60: 7.2,  coarse: 9.0 },
+      'X-Pro':          { fine: 0.4, v60: 2.0,  coarse: 3.4 },
+      'J-Max':          { fine: 0.5, v60: 2.4,  coarse: 4.2 },
+      'Q2 S':           { fine: 0.8, v60: 2.0,  coarse: 3.0 },
+      'K4':             { fine: 30,  v60: 105,  coarse: 190 },
+      'K2':             { fine: 28,  v60: 88,   coarse: 155 },
+      'P2':             { fine: 8,   v60: 22,   coarse: 40 },
+      'S3':             { fine: 1.5, v60: 6.5,  coarse: 9.0 },
+      'Chestnut X':     { fine: 6,   v60: 18,   coarse: 28 },
+      'Sculptor 064S':  { fine: 1.5, v60: 6.5,  coarse: 13.0 },
+      'Ode Gen 1':      { fine: 1.0, v60: 3.2,  coarse: 9.0 },
+      'Ode SSP MP':     { fine: 1.5, v60: 5.0,  coarse: 9.5 },
+      'M47 Classic':    { fine: 1.2, v60: 3.5,  coarse: 5.2 },
+      'M47 Simplicity': { fine: 1.2, v60: 3.5,  coarse: 5.2 },
+      'Multi-Purpose':  { fine: 1.5, v60: 5.5,  coarse: 9.0 },
+      'Lagom Casa':     { fine: 1.5, v60: 5.5,  coarse: 9.0 },
+      'Lagom P100':     { fine: 1.2, v60: 5.8,  coarse: 9.2 },
+      'VS6':            { fine: 2.5, v60: 9.0,  coarse: 16.0 },
+      'Niche Duo Filter':{ fine: 8,  v60: 28,   coarse: 45 },
+      'DF83V':          { fine: 15,  v60: 55,   coarse: 82 },
+      'Encore':         { fine: 8,   v60: 18,   coarse: 34 },
+      'Virtuoso+':      { fine: 7,   v60: 16,   coarse: 32 },
+      'Vario W+':       { fine: 1.5, v60: 6.5,  coarse: 9.5 },
+      'EK43 / EK43S':   { fine: 1.5, v60: 8.5,  coarse: 14.5 },
+      'EG-1':           { fine: 1.0, v60: 4.0,  coarse: 7.2 },
+      'Key MK2':        { fine: 2.0, v60: 7.5,  coarse: 11.2 },
+      'Zerno Z1':       { fine: 1.5, v60: 6.5,  coarse: 10.8 },
+      'Mignon Filtro':  { fine: 1.5, v60: 5.5,  coarse: 9.0 },
+      'Mignon Crono':   { fine: 1.5, v60: 5.2,  coarse: 8.8 },
+      'Mignon Specialita':{ fine: 1.5, v60: 5.8, coarse: 9.2 },
+      'Uniform':        { fine: 6,   v60: 24,   coarse: 38 },
+      'Svart Aroma':    { fine: 2.0, v60: 5.5,  coarse: 9.0 },
+      'A2':             { fine: 10,  v60: 32,   coarse: 52 },
+      'A4Z':            { fine: 1.5, v60: 6.0,  coarse: 9.2 },
+      'A68':            { fine: 20,  v60: 75,   coarse: 115 },
+      'R3 Blade':       { fine: 18,  v60: 62,   coarse: 105 },
+      'etz-I Trim':     { fine: 12,  v60: 48,   coarse: 80 },
+      'Tall II':        { fine: 4,   v60: 8,    coarse: 14 },
+      'Skerton Pro':    { fine: 3,   v60: 9,    coarse: 17 },
+      'Mini Mill Slim+':{ fine: 4,   v60: 10,   coarse: 18 },
       'Mini II':        { fine: 3,   v60: 8,    coarse: 14 }
     };
 
@@ -6373,6 +6860,7 @@ export interface ScaleAdapter {
       const adjMicronEl = document.getElementById('gcAdjMicron');
       const jmBtn = document.getElementById('gcJumpMinusBtn');
       const jpBtn = document.getElementById('gcJumpPlusBtn');
+      const applyBar = document.getElementById('gcApplyBar');
       const applyBtn = document.getElementById('gcApplyBtn');
       if (adjModelEl) adjModelEl.textContent = gcState.sourceModel || '기준 그라인더';
       if (adjValEl) adjValEl.textContent = curValStr;
@@ -6380,10 +6868,9 @@ export interface ScaleAdapter {
       const jumpTxt = srcGuide.step < 1 ? (srcGuide.step * 10).toFixed(1) : '5';
       if (jmBtn) jmBtn.textContent = `-${jumpTxt}`;
       if (jpBtn) jpBtn.textContent = `+${jumpTxt}`;
-      if (applyBtn) {
-        const changed = gcState.initialVal !== undefined && Math.abs(Number(curValNum) - Number(gcState.initialVal)) > 0.001;
-        applyBtn.classList.toggle('hidden', !changed);
-      }
+      const changed = gcState.initialVal !== undefined && Math.abs(Number(curValNum) - Number(gcState.initialVal)) > 0.001;
+      if (applyBar) applyBar.classList.toggle('hidden', !changed);
+      if (applyBtn && changed) applyBtn.textContent = `${curValStr} (약 ${umVal}µm) 레시피에 적용`;
       const brandEntries = Object.entries(GEAR_CATALOG.grinder || {});
       const shortBrands = ['전체', ...brandEntries.map(([b]) => shortBrandName(b))];
       filterEl.innerHTML = shortBrands.map(b => `
@@ -7575,9 +8062,33 @@ export interface ScaleAdapter {
       'yeezy-paper': 'YEEZY PAPER (#EDEDE3 · #979691 · #20201E)'
     };
 
-    function applyTheme(themeId) {
+    function applyTheme(themeId, darkMode = !!state.darkMode) {
       const valid = THEME_LABELS[themeId] ? themeId : 'yeezy-beige';
       document.documentElement.dataset.theme = valid;
+      document.documentElement.dataset.mode = darkMode ? 'dark' : 'light';
+      document.documentElement.classList.toggle('dark', darkMode);
+
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', darkMode ? (valid === 'yeezy-slate' ? '#1C1F23' : '#181816') : (valid === 'yeezy-slate' ? '#EDEDE2' : '#EDEDE3'));
+      }
+      const metaBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+      if (metaBar) {
+        metaBar.setAttribute('content', darkMode ? 'black-translucent' : 'default');
+      }
+
+      const lBtn = document.getElementById('modeBtn-light');
+      const dBtn = document.getElementById('modeBtn-dark');
+      if (lBtn && dBtn) {
+        if (darkMode) {
+          lBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition text-muted';
+          dBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition bg-ink text-[color:var(--c-btn-ink)]';
+        } else {
+          lBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition bg-ink text-[color:var(--c-btn-ink)]';
+          dBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition text-muted';
+        }
+      }
+
       ['yeezy-beige', 'yeezy-slate', 'yeezy-paper'].forEach(id => {
         const btn = document.getElementById(`themeBtn-${id}`);
         if (!btn) return;
@@ -7592,8 +8103,16 @@ export interface ScaleAdapter {
     function setTheme(themeId) {
       state.theme = themeId;
       persistState();
-      applyTheme(themeId);
+      applyTheme(themeId, !!state.darkMode);
       showToast(`테마 적용: ${THEME_LABELS[themeId]}`);
+    }
+
+    function setDarkMode(enabled) {
+      state.darkMode = !!enabled;
+      persistState();
+      applyTheme(state.theme || 'yeezy-beige', state.darkMode);
+      triggerHaptic(8);
+      showToast(state.darkMode ? '다크 모드 (색상 반전) 적용' : '라이트 모드 적용');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -7605,7 +8124,7 @@ export interface ScaleAdapter {
         });
       });
       if (migratedBloom) persistState();
-      applyTheme(state.theme || 'yeezy-beige');
+      applyTheme(state.theme || 'yeezy-beige', !!state.darkMode);
       restoreCustomFont();
       syncHeaderAndControls();
       renderRecipes();
