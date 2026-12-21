@@ -1478,6 +1478,7 @@
       <div id="bleScanResults" class="space-y-1.5 max-h-52 overflow-y-auto">
         <p class="text-[11px] text-muted text-center py-3">검색 버튼을 눌러 주변 저울을 찾아보세요.</p>
       </div>
+      <p id="blePacketDebug" class="text-[10px] font-mono text-muted/80 text-center truncate px-1"></p>
 
       <div class="grid grid-cols-2 gap-2 pt-1 border-t border-borderline/60">
         <button type="button" onclick="selectScaleModeFromModal('sim')" class="h-10 rounded-xl bg-elevated border border-borderline text-xs font-bold text-ink hover:border-ink/40 transition">시뮬레이션</button>
@@ -2385,12 +2386,16 @@ export interface ScaleAdapter {
     class ManualScaleAdapter extends ScaleAdapterBase {
       constructor() { super('manual'); }
     }
+    const BOOKOO_SERVICE_UUID = '00000ffe-0000-1000-8000-00805f9b34fb';
+    const BOOKOO_NOTIFY_UUID  = '0000ff11-0000-1000-8000-00805f9b34fb';
+    const BOOKOO_WRITE_UUID   = '0000ff12-0000-1000-8000-00805f9b34fb';
+
     const BLE_OPTIONAL_SERVICES = [
+      BOOKOO_SERVICE_UUID,                    // Bookoo Themis / Themis Ultra (0x0FFE)
       '00001820-0000-1000-8000-00805f9b34fb', // Acaia IPSS (legacy)
       '49535343-fe7d-4ae5-8fa9-9fafd205e455', // Acaia Pyxis / Pearl S / Lunar 2021
       '0000fff0-0000-1000-8000-00805f9b34fb', // Timemore Black Mirror / Decent
       '0000ffe0-0000-1000-8000-00805f9b34fb', // Felicita / Generic BLE UART
-      '00000ffe-0000-1000-8000-00805f9b34fb', // Bookoo Themis
       '0000180a-0000-1000-8000-00805f9b34fb', // Device Information
       '0000180f-0000-1000-8000-00805f9b34fb'  // Battery Service
     ];
@@ -2401,58 +2406,189 @@ export interface ScaleAdapter {
         this.device = null;
         this.server = null;
         this.serviceUuid = '';
+        this.protocol = '';
         this.notifyChar = null;
+        this.writeChar = null;
+        this.keepAliveTimer = null;
+        this.lastWeightTs = 0;
+        this.lastWeightVal = 0;
+        this.lastHex = '';
         this.onDisconnectBound = () => this.handleDisconnected();
         this.onNotifyBound = (e) => this.handleNotification(e);
       }
+      clearKeepAlive() {
+        if (this.keepAliveTimer) {
+          clearInterval(this.keepAliveTimer);
+          this.keepAliveTimer = null;
+        }
+      }
+      startBookooKeepAlive() {
+        this.clearKeepAlive();
+        // Bookoo Themis Ultra keep-awake command (firmware 4.0.1+)
+        this.keepAliveTimer = setInterval(() => {
+          if (this.protocol === 'bookoo' && this.writeChar && this.device?.gatt?.connected) {
+            this.writeBytes(new Uint8Array([0x03, 0x0A, 0x25, 0x00, 0x00, 0x2C]));
+          } else {
+            this.clearKeepAlive();
+          }
+        }, 20000);
+      }
+      async writeBytes(bytes) {
+        if (!this.writeChar) return false;
+        try {
+          if (typeof this.writeChar.writeValueWithoutResponse === 'function' && this.writeChar.properties?.writeWithoutResponse) {
+            await this.writeChar.writeValueWithoutResponse(bytes);
+          } else if (typeof this.writeChar.writeValue === 'function') {
+            await this.writeChar.writeValue(bytes);
+          } else if (typeof this.writeChar.writeValueWithResponse === 'function') {
+            await this.writeChar.writeValueWithResponse(bytes);
+          }
+          return true;
+        } catch (err) {
+          try {
+            if (typeof this.writeChar.writeValue === 'function') {
+              await this.writeChar.writeValue(bytes);
+              return true;
+            }
+          } catch (_) {}
+          return false;
+        }
+      }
+      async tare() {
+        if (this.protocol === 'bookoo' && this.writeChar && this.device?.gatt?.connected) {
+          // Bookoo tare command: 03 0A 01 00 00 08
+          await this.writeBytes(new Uint8Array([0x03, 0x0A, 0x01, 0x00, 0x00, 0x08]));
+        }
+      }
       handleDisconnected() {
         const name = this.device?.name || 'BLE 저울';
+        this.clearKeepAlive();
         connectedBleDeviceName = '';
         this.server = null;
         this.notifyChar = null;
+        this.writeChar = null;
+        this.protocol = '';
         const badge = document.getElementById('bleStatusBadge');
         if (badge) badge.textContent = '연결 끊김';
         showToast(`${name} 연결이 끊겼습니다.`);
       }
+      updateDebugLine(parsedWeight) {
+        const dbg = document.getElementById('blePacketDebug');
+        if (dbg) {
+          dbg.textContent = `수신(${this.protocol || '?'}): ${this.lastHex}${parsedWeight !== null ? ` → ${parsedWeight.toFixed(1)}g` : ''}`;
+        }
+      }
+      applyLiveWeight(nextWeight) {
+        if (!Number.isFinite(nextWeight)) return;
+        const clamped = Math.max(-500, Math.min(3000, nextWeight));
+        const now = performance.now();
+        if (this.lastWeightTs > 0) {
+          const dt = (now - this.lastWeightTs) / 1000;
+          if (dt > 0.03 && dt < 1.5) {
+            const instFlow = Math.max(0, (clamped - this.lastWeightVal) / dt);
+            brew.flowRate = brew.flowRate * 0.72 + instFlow * 0.28;
+            if (brew.flowRate < 0.08) brew.flowRate = 0;
+            waveState.energy = Math.min(1, 0.14 + brew.flowRate * 0.14);
+          }
+        }
+        this.lastWeightTs = now;
+        this.lastWeightVal = clamped;
+        brew.weight = clamped;
+      }
       handleNotification(event) {
         const dv = event?.target?.value;
         if (!dv || dv.byteLength < 4) return;
-        // Timemore 0xA55A weight frame (service 0xFFF0 / char 0xFFF1)
-        if (dv.getUint8(0) === 0xA5 && dv.getUint8(1) === 0x5A && dv.getUint8(2) === 0x01 && dv.getUint8(3) === 0x01 && dv.byteLength >= 9) {
+        const hexArr = [];
+        for (let i = 0; i < Math.min(dv.byteLength, 20); i++) {
+          hexArr.push(dv.getUint8(i).toString(16).padStart(2, '0').toUpperCase());
+        }
+        this.lastHex = hexArr.join(' ');
+        window._lastBleHex = this.lastHex;
+
+        let parsed = null;
+        // 1) BOOKOO Themis / Themis Ultra weight frame: 03 0B ... on 0xFF11
+        if (dv.getUint8(0) === 0x03 && dv.getUint8(1) === 0x0B && dv.byteLength >= 10) {
+          const signByte = dv.getUint8(6);
+          const isNeg = (signByte === 0x2D || signByte === 0x01);
+          const raw24 = (dv.getUint8(7) << 16) | (dv.getUint8(8) << 8) | dv.getUint8(9);
+          const weightG = (isNeg ? -raw24 : raw24) / 100;
+          parsed = weightG;
+          this.applyLiveWeight(weightG);
+          // Optional flow rate if present at bytes 11..12 (signed 16-bit big-endian / 100)
+          if (dv.byteLength >= 13) {
+            const flowSign = dv.getUint8(10);
+            const flowRaw = (dv.getUint8(11) << 8) | dv.getUint8(12);
+            const flowVal = (flowSign === 0x2D || flowSign === 0x01) ? -flowRaw : flowRaw;
+            if (Math.abs(flowVal) < 5000) {
+              brew.flowRate = Math.max(0, Math.abs(flowVal) / 100);
+            }
+          }
+        }
+        // 2) Timemore 0xA55A weight frame (service 0xFFF0 / char 0xFFF1)
+        else if (dv.getUint8(0) === 0xA5 && dv.getUint8(1) === 0x5A && dv.getUint8(2) === 0x01 && dv.getUint8(3) === 0x01 && dv.byteLength >= 9) {
           const sign = dv.getUint8(6) === 1 ? -1 : 1;
           const rawWeight = dv.getUint16(7, false);
           if (Number.isFinite(rawWeight)) {
-            brew.weight = Math.max(-500, Math.min(3000, sign * rawWeight / 10));
+            parsed = sign * rawWeight / 10;
+            this.applyLiveWeight(parsed);
           }
         }
+        this.updateDebugLine(parsed);
       }
       async attachDevice(device) {
+        this.clearKeepAlive();
         this.device = device;
+        this.protocol = '';
+        this.notifyChar = null;
+        this.writeChar = null;
+        this.lastWeightTs = 0;
         device.removeEventListener('gattserverdisconnected', this.onDisconnectBound);
         device.addEventListener('gattserverdisconnected', this.onDisconnectBound);
         if (!device.gatt) return { gattConnected: false, serviceFound: false };
         this.server = await device.gatt.connect();
+
+        // Try BOOKOO Themis / Ultra first (0x0FFE -> notify 0xFF11, write 0xFF12)
+        try {
+          const svc = await this.server.getPrimaryService(BOOKOO_SERVICE_UUID);
+          const chars = await svc.getCharacteristics();
+          const nChar = chars.find(c => c.uuid.toLowerCase() === BOOKOO_NOTIFY_UUID) || chars.find(c => c.properties?.notify);
+          const wChar = chars.find(c => c.uuid.toLowerCase() === BOOKOO_WRITE_UUID) || chars.find(c => c.properties?.writeWithoutResponse || c.properties?.write);
+          if (nChar) {
+            this.serviceUuid = BOOKOO_SERVICE_UUID;
+            this.protocol = 'bookoo';
+            this.notifyChar = nChar;
+            this.writeChar = wChar || null;
+            nChar.removeEventListener('characteristicvaluechanged', this.onNotifyBound);
+            nChar.addEventListener('characteristicvaluechanged', this.onNotifyBound);
+            await nChar.startNotifications();
+            this.startBookooKeepAlive();
+            return { gattConnected: true, serviceFound: true, protocol: 'bookoo' };
+          }
+        } catch (_) {}
+
+        // Fallback: scan remaining coffee scale services
         let serviceFound = false;
         for (const uuid of BLE_OPTIONAL_SERVICES) {
-          if (uuid.startsWith('0000180a') || uuid.startsWith('0000180f')) continue;
+          if (uuid === BOOKOO_SERVICE_UUID || uuid.startsWith('0000180a') || uuid.startsWith('0000180f')) continue;
           try {
             const svc = await this.server.getPrimaryService(uuid);
             const chars = await svc.getCharacteristics();
             const notifyChar = chars.find(c => c.properties && c.properties.notify);
+            const writeChar = chars.find(c => c.properties && (c.properties.writeWithoutResponse || c.properties.write));
             if (notifyChar) {
               this.serviceUuid = uuid;
+              this.protocol = uuid.startsWith('0000fff0') ? 'timemore' : 'generic';
               this.notifyChar = notifyChar;
+              this.writeChar = writeChar || null;
               notifyChar.removeEventListener('characteristicvaluechanged', this.onNotifyBound);
               notifyChar.addEventListener('characteristicvaluechanged', this.onNotifyBound);
               await notifyChar.startNotifications();
               serviceFound = true;
               break;
             }
-          } catch (_) {
-            // Service not present on this scale model; try next
-          }
+          } catch (_) {}
         }
-        return { gattConnected: true, serviceFound };
+        return { gattConnected: true, serviceFound, protocol: this.protocol };
       }
       async connect() {
         if (!navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== 'function') {
@@ -2474,6 +2610,7 @@ export interface ScaleAdapter {
         }
       }
       async disconnect() {
+        this.clearKeepAlive();
         try {
           if (this.notifyChar) {
             this.notifyChar.removeEventListener('characteristicvaluechanged', this.onNotifyBound);
@@ -2486,7 +2623,9 @@ export interface ScaleAdapter {
         this.device = null;
         this.server = null;
         this.notifyChar = null;
+        this.writeChar = null;
         this.serviceUuid = '';
+        this.protocol = '';
       }
     }
 
@@ -3488,6 +3627,9 @@ export interface ScaleAdapter {
 
     function tareScale() {
       triggerHaptic(24);
+      if (state.scaleMode === 'ble' && adapters.ble?.device?.gatt?.connected) {
+        adapters.ble.tare();
+      }
       brew.tareOffset += brew.weight;
       brew.weight = 0;
       brew.flowRate = 0;
