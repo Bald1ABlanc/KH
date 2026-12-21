@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="POUR" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>POUR — Specialty Coffee Scale</title>
+  <title>POUR · 원두 관리 &amp; 브루잉 푸어 저울</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -798,6 +798,46 @@
           </div>
         </div>
 
+        <!-- Collapsible Brew Ratio Dial (Collapsed: ratio only; Expanded: integer ruler 1:5 ~ 1:25 + ±0.5 buttons) -->
+        <div class="rounded-2xl bg-bg border border-borderline px-3 py-2 space-y-0 select-none">
+          <button type="button" onclick="toggleRatioDial()" class="w-full flex items-center justify-between gap-2 py-0.5 active:scale-[0.99] transition">
+            <span class="text-xs font-semibold text-muted">추출 비율 (원두 : 물)</span>
+            <span class="flex items-center gap-1.5">
+              <span id="recRatioDisplay" class="font-mono tabular text-sm font-extrabold text-ink">1:15</span>
+              <span id="recRatioHint" class="text-[10px] font-semibold text-muted/80">눌러서 다이얼 ▾</span>
+            </span>
+          </button>
+          <div id="ratioDialOuter" class="grid transition-[grid-template-rows,opacity,transform] duration-300 ease-out" style="grid-template-rows: 0fr; opacity: 0; transform: translateY(-4px); pointer-events: none;">
+            <div class="overflow-hidden space-y-2 pt-2">
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="nudgeRatioStep(-0.5)" aria-label="비율 0.5 감소" class="h-12 px-2.5 shrink-0 rounded-xl bg-surface border border-borderline text-[11px] font-mono font-extrabold text-ink hover:border-ink/40 active:scale-[0.94] transition">-0.5</button>
+                <div id="ratioDialTrack"
+                  onpointerdown="startRatioDialDrag(event)"
+                  onpointermove="moveRatioDialDrag(event)"
+                  onpointerup="endRatioDialDrag(event)"
+                  onpointercancel="endRatioDialDrag(event)"
+                  class="relative flex-1 h-12 rounded-xl bg-surface/80 border border-borderline/80 overflow-hidden cursor-grab active:cursor-grabbing touch-none">
+                  <div class="pointer-events-none absolute left-1/2 top-0 bottom-0 -translate-x-1/2 w-[2px] bg-[#C95D3A] z-20">
+                    <div class="absolute -top-0.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[#C95D3A]"></div>
+                  </div>
+                  <div class="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-surface to-transparent z-10"></div>
+                  <div class="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-surface to-transparent z-10"></div>
+                  <div id="ratioDialRuler" class="absolute inset-y-0 left-1/2 flex items-end pointer-events-none will-change-transform"></div>
+                </div>
+                <button type="button" onclick="nudgeRatioStep(0.5)" aria-label="비율 0.5 증가" class="h-12 px-2.5 shrink-0 rounded-xl bg-surface border border-borderline text-[11px] font-mono font-extrabold text-ink hover:border-ink/40 active:scale-[0.94] transition">+0.5</button>
+              </div>
+              <div class="grid grid-cols-6 gap-1" id="recRatioChips">
+                <button type="button" data-ratio="8" onclick="applyQuickRatio(8)" class="h-7 rounded-lg border border-borderline bg-surface text-[10px] font-mono font-bold text-ink active:scale-[0.95] transition">1:8</button>
+                <button type="button" data-ratio="10" onclick="applyQuickRatio(10)" class="h-7 rounded-lg border border-borderline bg-surface text-[10px] font-mono font-bold text-ink active:scale-[0.95] transition">1:10</button>
+                <button type="button" data-ratio="12" onclick="applyQuickRatio(12)" class="h-7 rounded-lg border border-borderline bg-surface text-[10px] font-mono font-bold text-ink active:scale-[0.95] transition">1:12</button>
+                <button type="button" data-ratio="14" onclick="applyQuickRatio(14)" class="h-7 rounded-lg border border-borderline bg-surface text-[10px] font-mono font-bold text-ink active:scale-[0.95] transition">1:14</button>
+                <button type="button" data-ratio="16" onclick="applyQuickRatio(16)" class="h-7 rounded-lg border border-borderline bg-surface text-[10px] font-mono font-bold text-ink active:scale-[0.95] transition">1:16</button>
+                <button type="button" data-ratio="18" onclick="applyQuickRatio(18)" class="h-7 rounded-lg border border-borderline bg-surface text-[10px] font-mono font-bold text-ink active:scale-[0.95] transition">1:18</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- Expandable Advanced Section Toggle -->
         <button type="button" id="recAdvToggleBtn" onclick="toggleRecipeAdvanced()" class="w-full h-11 rounded-2xl bg-elevated/80 border border-borderline text-xs font-extrabold text-ink flex items-center justify-center gap-1.5 hover:border-ink/40 active:scale-[0.99] transition">
           <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-muted"></i>
@@ -805,7 +845,7 @@
           <i data-lucide="chevron-down" id="recAdvChevron" class="w-4 h-4 text-muted transition-transform duration-250"></i>
         </button>
 
-        <div id="recAdvancedWrap" class="hidden space-y-3 pt-1 border-t border-borderline/60">
+        <div id="recAdvancedWrap" class="grid transition-[grid-template-rows,opacity,transform] duration-300 ease-out" style="grid-template-rows: 0fr; opacity: 0; transform: translateY(-6px); pointer-events: none;"><div class="overflow-hidden"><div class="space-y-3 pt-2 border-t border-borderline/60">
           <div class="grid grid-cols-1 gap-2">
             <div>
               <label class="text-xs text-muted block mb-1">폴더 분류</label>
@@ -826,13 +866,21 @@
               </button>
             </div>
             <div>
-              <label class="text-xs text-muted block mb-1">그라인더 &amp; 분쇄도</label>
-              <input id="recGrind" type="hidden" value="C40 · 22클릭" />
-              <button type="button" id="recGrindDisplayBtn" onclick="openGearPicker('grinder')" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink flex items-center justify-between gap-2 hover:border-ink/40 active:scale-[0.99] transition text-left">
-                <span id="recGrindDisplayText" class="truncate font-medium">C40 · 22클릭</span>
+              <label class="text-xs text-muted block mb-1">필터</label>
+              <input id="recFilter" type="hidden" value="" />
+              <button type="button" id="recFilterDisplayBtn" onclick="openGearPicker('filter')" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink flex items-center justify-between gap-2 hover:border-ink/40 active:scale-[0.99] transition text-left">
+                <span id="recFilterDisplayText" class="truncate font-medium text-muted">선택하세요</span>
                 <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0"></i>
               </button>
             </div>
+          </div>
+          <div>
+            <label class="text-xs text-muted block mb-1">그라인더 &amp; 분쇄도</label>
+            <input id="recGrind" type="hidden" value="C40 · 22클릭" />
+            <button type="button" id="recGrindDisplayBtn" onclick="openGearPicker('grinder')" class="w-full h-11 rounded-xl bg-bg border border-borderline px-3 text-sm text-ink flex items-center justify-between gap-2 hover:border-ink/40 active:scale-[0.99] transition text-left">
+              <span id="recGrindDisplayText" class="truncate font-medium">C40 · 22클릭</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-muted shrink-0"></i>
+            </button>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -860,7 +908,18 @@
             </div>
             <div id="recipeStepsEditor" class="space-y-2.5"></div>
           </div>
-        </div>
+
+          <div class="space-y-2.5 pt-2 border-t border-borderline/60">
+            <div>
+              <label for="recPrepNote" class="text-xs text-muted block mb-1">사전 준비사항</label>
+              <textarea id="recPrepNote" rows="2" placeholder="예: 드리퍼 예열, 필터 린싱, 서버에 얼음 80g 세팅" class="w-full rounded-xl bg-bg border border-borderline px-3 py-2 text-xs text-ink placeholder:text-muted/60 focus:outline-none focus:border-ink/60 resize-none leading-relaxed"></textarea>
+            </div>
+            <div>
+              <label for="recPostNote" class="text-xs text-muted block mb-1">추출 후 사항</label>
+              <textarea id="recPostNote" rows="2" placeholder="예: 서버 가볍게 스월링, 바이패스 +30g 희석, 온도 식히기" class="w-full rounded-xl bg-bg border border-borderline px-3 py-2 text-xs text-ink placeholder:text-muted/60 focus:outline-none focus:border-ink/60 resize-none leading-relaxed"></textarea>
+            </div>
+          </div>
+        </div></div></div>
 
         <div class="grid grid-cols-2 gap-2 mt-2">
           <button type="submit" class="touch-btn rounded-2xl bg-elevated border border-borderline text-ink font-bold text-sm hover:border-amberbrew/50 transition">
@@ -1166,25 +1225,26 @@
       </button>
     </div>
 
-    <!-- Scrollable Full-Page Content -->
-    <div class="flex-1 min-h-0 overflow-y-auto px-4 py-5">
-      <div class="max-w-xl mx-auto space-y-4">
-        <div class="space-y-1.5">
+    <!-- Scrollable Full-Page Content (above-the-fold compact layout; scroll only for extra notes/long steps) -->
+    <div class="flex-1 min-h-0 overflow-y-auto px-4 py-3">
+      <div class="max-w-xl mx-auto space-y-2.5">
+        <div class="space-y-1">
           <div id="rdBadges" class="flex flex-wrap items-center gap-1.5"></div>
-          <h3 id="rdTitle" class="text-2xl sm:text-3xl font-extrabold text-ink leading-tight">레시피 이름</h3>
-          <p id="rdSubtitle" class="text-xs sm:text-sm text-muted font-mono"></p>
+          <h3 id="rdTitle" class="text-xl sm:text-2xl font-extrabold text-ink leading-tight">레시피 이름</h3>
+          <p id="rdSubtitle" class="hidden text-xs text-muted font-mono"></p>
         </div>
 
-        <div id="rdSpecs" class="grid grid-cols-4 gap-2 text-center bg-surface rounded-2xl p-4 border border-borderline"></div>
-        <div id="rdBeanBox" class="rounded-2xl bg-surface border border-borderline p-4 text-sm space-y-1.5"></div>
-        <div id="rdStepsBox" class="rounded-2xl bg-surface border border-borderline px-4 py-2.5"></div>
+        <div id="rdSpecs" class="bg-surface rounded-2xl px-3.5 py-2.5 border border-borderline space-y-2"></div>
+        <div id="rdBeanBox" class="rounded-2xl bg-surface border border-borderline px-3.5 py-2.5 text-sm"></div>
+        <div id="rdStepsBox" class="rounded-2xl bg-surface border border-borderline px-3.5 py-2"></div>
+        <div id="rdNotesBox" class="hidden rounded-2xl bg-surface border border-borderline px-3.5 py-3 space-y-2.5 text-xs"></div>
       </div>
     </div>
 
     <!-- Fixed Bottom Primary Action -->
-    <div class="shrink-0 bg-bg border-t border-borderline px-4 py-4">
+    <div class="shrink-0 bg-bg border-t border-borderline px-4 py-3">
       <div class="max-w-xl mx-auto">
-        <button type="button" id="rdBrewBtn" class="w-full h-[60px] rounded-full bg-ink text-[color:var(--c-btn-ink)] text-lg font-extrabold flex items-center justify-center gap-2 shadow-[0_8px_24px_rgba(32,32,30,0.2)] active:scale-[0.98] transition">
+        <button type="button" id="rdBrewBtn" class="w-full h-[52px] rounded-full bg-ink text-[color:var(--c-btn-ink)] text-base font-extrabold flex items-center justify-center gap-2 shadow-[0_6px_18px_rgba(32,32,30,0.18)] active:scale-[0.98] transition">
           <i data-lucide="play" class="w-5 h-5 fill-current"></i>
           <span>실행</span>
         </button>
@@ -1493,6 +1553,44 @@
         <button type="button" onclick="triggerHaptic(10); playTick(false); closeModal('grindConvertModal')" class="w-9 h-9 rounded-xl bg-elevated flex items-center justify-center text-muted hover:text-ink shrink-0">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
+      </div>
+      <div id="gcAdjustBar" class="shrink-0 rounded-2xl bg-bg border border-borderline px-3 py-2.5 space-y-0">
+        <div class="flex items-center justify-between gap-2">
+          <button type="button" onclick="toggleGcWheel()" class="min-w-0 text-left active:scale-[0.98] transition">
+            <p class="flex items-center gap-1 text-[10px] font-bold text-muted truncate">
+              <span id="gcAdjModel" class="truncate">기준 그라인더</span>
+              <span id="gcWheelHint" class="text-[9px] font-semibold text-muted/80 shrink-0">다이얼 ▾</span>
+            </p>
+            <p class="flex items-baseline gap-1.5 mt-0.5">
+              <span id="gcAdjVal" class="font-sans tabular text-base font-extrabold text-ink leading-none">-</span>
+              <span id="gcAdjMicron" class="font-mono tabular text-[11px] font-medium text-muted/75 leading-none">-</span>
+            </p>
+          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" id="gcJumpMinusBtn" onclick="adjustGcSourceClick(-5)" class="h-8 px-2 rounded-lg bg-surface border border-borderline text-[11px] font-mono font-bold text-muted active:scale-[0.94] transition">-5</button>
+            <button type="button" onclick="adjustGcSourceClick(-1)" class="w-8 h-8 rounded-lg bg-surface border border-borderline text-sm font-bold text-ink active:scale-[0.94] transition">−</button>
+            <button type="button" onclick="adjustGcSourceClick(1)" class="w-8 h-8 rounded-lg bg-surface border border-borderline text-sm font-bold text-ink active:scale-[0.94] transition">+</button>
+            <button type="button" id="gcJumpPlusBtn" onclick="adjustGcSourceClick(5)" class="h-8 px-2 rounded-lg bg-surface border border-borderline text-[11px] font-mono font-bold text-muted active:scale-[0.94] transition">+5</button>
+            <button type="button" id="gcApplyBtn" onclick="applyGcAdjustedToRecipe()" class="hidden h-8 px-2.5 rounded-lg bg-ink text-[color:var(--c-btn-ink)] text-[11px] font-bold active:scale-[0.95] transition ml-0.5">적용</button>
+          </div>
+        </div>
+        <div id="gcWheelOuter" class="grid transition-[grid-template-rows,opacity,transform] duration-300 ease-out" style="grid-template-rows: 0fr; opacity: 0; transform: translateY(-4px); pointer-events: none;">
+          <div class="overflow-hidden pt-2">
+            <div id="gcDialTrack"
+              onpointerdown="startGcDialDrag(event)"
+              onpointermove="moveGcDialDrag(event)"
+              onpointerup="endGcDialDrag(event)"
+              onpointercancel="endGcDialDrag(event)"
+              class="relative h-12 w-full rounded-xl bg-surface/85 border border-borderline/80 overflow-hidden cursor-grab active:cursor-grabbing touch-none select-none">
+              <div class="pointer-events-none absolute left-1/2 top-0 bottom-0 -translate-x-1/2 w-[2px] bg-[#C95D3A] z-20">
+                <div class="absolute -top-0.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[#C95D3A]"></div>
+              </div>
+              <div class="pointer-events-none absolute inset-y-0 left-0 w-9 bg-gradient-to-r from-surface to-transparent z-10"></div>
+              <div class="pointer-events-none absolute inset-y-0 right-0 w-9 bg-gradient-to-l from-surface to-transparent z-10"></div>
+              <div id="gcDialRuler" class="absolute inset-y-0 left-1/2 flex items-end pointer-events-none will-change-transform"></div>
+            </div>
+          </div>
+        </div>
       </div>
       <div id="gcBrandFilters" class="shrink-0 flex items-center gap-1.5 overflow-x-auto pb-0.5" style="scrollbar-width: none;"></div>
       <div id="gcResultList" class="flex-1 overflow-y-auto space-y-1.5 min-h-[200px] pr-0.5"></div>
@@ -3760,15 +3858,15 @@ export interface ScaleAdapter {
         const tType = inferTempType(rec);
         const folder = folders.find(f => f.id === rec.folderId);
         const stepRows = (rec.steps || []).map(st => `
-          <div class="flex items-center justify-between py-1.5 border-b border-borderline/50 last:border-b-0 text-xs tabular">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="font-bold text-ink w-[72px] shrink-0 truncate">${st.label}</span>
-              <span class="font-mono text-[11px] text-muted shrink-0">${formatTime(st.startSec)}</span>
-            </div>
-            <div class="font-mono shrink-0 flex items-center justify-end whitespace-nowrap">
-              <span class="text-muted inline-block w-[44px] text-right">+${st.addedWeight}g</span>
-              <span class="text-muted inline-block w-[16px] text-center mx-0.5">→</span>
-              <span class="text-ink font-bold inline-block w-[44px] text-right">${st.targetWeight}g</span>
+          <div class="py-1.5 border-b border-borderline/50 last:border-b-0 tabular space-y-0.5">
+            <div class="text-[10px] font-bold text-muted leading-tight truncate">${st.label}</div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-[13px] font-bold text-ink/85 shrink-0">${formatTime(st.startSec)}</span>
+              <div class="font-mono shrink-0 flex items-center justify-end whitespace-nowrap">
+                <span class="text-[13px] text-muted font-semibold inline-block w-[48px] text-right">+${st.addedWeight}g</span>
+                <span class="text-[13px] text-muted inline-block w-[16px] text-center mx-0.5">→</span>
+                <span class="text-sm text-ink font-extrabold inline-block w-[48px] text-right">${st.targetWeight}g</span>
+              </div>
             </div>
           </div>
         `).join('');
@@ -3780,11 +3878,12 @@ export interface ScaleAdapter {
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="px-2 py-0.5 rounded-md bg-elevated text-ink text-[11px] font-bold">${rec.dripper}</span>
+                  ${rec.filter ? `<span class="px-2 py-0.5 rounded-md bg-bg border border-borderline text-ink/85 text-[10px] font-semibold">${rec.filter}</span>` : ''}
                   <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold ${tType === 'ice' ? 'bg-[#3B6E8C] text-[#F7F6F0]' : 'bg-[#C95D3A] text-[#F7F6F0]'}">${tType === 'ice' ? 'ICE' : 'HOT'}</span>
                   ${folder ? `<span class="px-2 py-0.5 rounded-md bg-bg border border-borderline text-[10px] font-semibold text-muted">${folder.name}</span>` : ''}
                 </div>
                 <h3 onclick="event.stopPropagation(); openRecipeDetailModal('${rec.id}')" class="inline-block max-w-full text-base font-bold text-ink mt-1.5 truncate underline-offset-4 hover:underline cursor-pointer" title="눌러서 전체 레시피 보기">${rec.name}</h3>
-                <p class="text-xs font-mono tabular text-muted mt-0.5 truncate">${rec.dose}g · ${total}g · ${rec.waterTemp}°C · ${rec.grindSetting || '-'}</p>
+                <p class="text-xs font-mono tabular text-muted mt-0.5">${rec.dose}g · ${total}g (1:${formatBrewRatio(rec.dose, total)}) · ${rec.waterTemp}°C</p>
               </div>
               <div class="flex items-center shrink-0">
                 <span data-rec-chev="${rec.id}" class="w-9 h-9 rounded-xl bg-bg/70 border border-borderline/60 flex items-center justify-center text-muted transition-transform duration-300 ${isOpen ? 'rotate-180 text-ink border-ink/40' : ''}">
@@ -3796,26 +3895,44 @@ export interface ScaleAdapter {
             <!-- Inline Expanded Detail Drawer -->
             <div data-rec-body="${rec.id}" class="accordion-body ${isOpen ? 'open' : ''}">
               <div class="accordion-inner">
-                <div class="px-4 pb-4 pt-2 border-t border-borderline/60 space-y-3 bg-bg/35">
-                  <div class="grid ${tType === 'ice' && Number(rec.bypassWater) > 0 ? 'grid-cols-5 gap-1' : 'grid-cols-4 gap-2'} text-center bg-bg rounded-xl p-2.5 border border-borderline/70">
-                    <div><p class="text-[10px] text-muted">투입량</p><p class="text-xs font-mono font-bold tabular text-ink">${rec.dose}g</p></div>
-                    <div><p class="text-[10px] text-muted">총 물량</p><p class="text-xs font-mono font-bold tabular text-ink">${total}g</p></div>
-                    ${tType === 'ice' && Number(rec.bypassWater) > 0 ? `<div><p class="text-[10px] font-bold text-[#3B6E8C]">얼음</p><p class="text-xs font-mono font-extrabold tabular text-[#3B6E8C]">${rec.bypassWater}g</p></div>` : ''}
-                    <div><p class="text-[10px] text-muted">물 온도</p><p class="text-xs font-mono font-bold tabular text-ink">${rec.waterTemp}°C</p></div>
-                    <div><p class="text-[10px] text-muted">목표 TDS</p><p class="text-xs font-mono font-bold tabular text-ink">${rec.targetTds}%</p></div>
+                <div class="px-4 pb-3.5 pt-2 border-t border-borderline/60 space-y-2.5 bg-bg/35">
+                  <div class="bg-bg rounded-xl p-2.5 border border-borderline/70 space-y-2">
+                    <div class="grid grid-cols-2 gap-2 text-center pb-2 border-b border-borderline/60">
+                      <div class="min-w-0 flex items-center justify-center gap-1.5"><span class="text-[10px] text-muted shrink-0">드리퍼</span><span class="text-xs font-bold text-ink truncate">${rec.dripper || '-'}</span></div>
+                      <div class="min-w-0 flex items-center justify-center gap-1.5 border-l border-borderline/60 pl-2"><span class="text-[10px] text-muted shrink-0">필터</span><span class="text-xs font-bold ${rec.filter ? 'text-ink' : 'text-muted/70'} truncate">${rec.filter || '미설정'}</span></div>
+                    </div>
+                    <div class="grid ${tType === 'ice' && Number(rec.bypassWater) > 0 ? 'grid-cols-5 gap-1' : 'grid-cols-4 gap-2'} text-center">
+                      <div><p class="text-[10px] text-muted">투입량</p><p class="text-xs font-mono font-bold tabular text-ink">${rec.dose}g</p></div>
+                      <div><p class="text-[10px] text-muted">총 물량</p><p class="text-xs font-mono font-bold tabular text-ink">${total}g</p></div>
+                      ${tType === 'ice' && Number(rec.bypassWater) > 0 ? `<div><p class="text-[10px] font-bold text-[#3B6E8C]">얼음</p><p class="text-xs font-mono font-extrabold tabular text-[#3B6E8C]">${rec.bypassWater}g</p></div>` : ''}
+                      <div><p class="text-[10px] text-muted">물 온도</p><p class="text-xs font-mono font-bold tabular text-ink">${rec.waterTemp}°C</p></div>
+                      <div><p class="text-[10px] text-muted">목표 TDS</p><p class="text-xs font-mono font-bold tabular text-ink">${rec.targetTds}%</p></div>
+                    </div>
                   </div>
 
                   ${tType !== 'ice' && Number(rec.bypassWater) > 0 ? `<div class="text-[11px] font-mono text-muted flex justify-between px-1"><span>바이패스</span><span class="font-bold text-ink">+${rec.bypassWater}g</span></div>` : ''}
+
+                  <div class="rounded-xl bg-bg border border-borderline/70 px-3 py-2 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-[10px] font-bold text-muted">분쇄도</p>
+                      <p class="text-xs font-bold text-ink truncate mt-0.5">${rec.grindSetting || '미입력'}${rec.grindSetting ? ` <span class="font-mono font-medium text-[10px] text-muted/75">· ${formatGrindMicron(rec.grindSetting)}</span>` : ''}</p>
+                    </div>
+                    <button type="button" onclick="event.stopPropagation(); openGrindConvertModal('${rec.id}')" class="shrink-0 h-8 px-2.5 rounded-lg bg-surface border border-borderline text-[11px] font-bold text-ink flex items-center gap-1 hover:border-ink/40 active:scale-[0.96] transition">
+                      <i data-lucide="arrow-left-right" class="w-3 h-3 text-muted"></i>
+                      <span>다른 그라인더</span>
+                    </button>
+                  </div>
+
+                  ${(rec.prepNote || rec.postNote) ? `
+                  <div class="rounded-xl bg-bg border border-borderline/70 px-3 py-2 space-y-1.5 text-[11px]">
+                    ${rec.prepNote ? `<div><span class="font-bold text-ink">사전 준비</span> <span class="text-muted whitespace-pre-line">${rec.prepNote}</span></div>` : ''}
+                    ${rec.postNote ? `<div><span class="font-bold text-ink">추출 후</span> <span class="text-muted whitespace-pre-line">${rec.postNote}</span></div>` : ''}
+                  </div>` : ''}
 
                   <div class="rounded-xl bg-bg border border-borderline/70 px-3 py-1.5">
                     <div class="text-[10px] font-bold tracking-wider text-muted uppercase pt-1 pb-1">푸어 단계</div>
                     ${stepRows}
                   </div>
-
-                  <button type="button" onclick="event.stopPropagation(); openGrindConvertModal('${rec.id}')" class="w-full h-9 rounded-xl bg-surface border border-borderline text-[11px] font-bold text-ink flex items-center justify-center gap-1.5 hover:border-ink/40 active:scale-[0.98] transition">
-                    <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 text-muted"></i>
-                    <span>다른 그라인더로 분쇄도 보기</span>
-                  </button>
 
                   <button type="button" onclick="event.stopPropagation(); applyRecipe('${rec.id}', false)" class="w-full h-12 rounded-2xl bg-ink text-[color:var(--c-btn-ink)] text-sm sm:text-base font-extrabold flex items-center justify-center gap-2 shadow-sm hover:brightness-105 active:scale-[0.98] transition">
                     <i data-lucide="play" class="w-4 h-4 fill-current"></i>
@@ -3863,8 +3980,11 @@ export interface ScaleAdapter {
       const editor = document.getElementById('recipeStepsEditor');
       editor.innerHTML = '';
       setTempDialOpenState(false);
+      setRatioDialOpenState(false);
 
+      const advToggleBtn = document.getElementById('recAdvToggleBtn');
       if (id) {
+        if (advToggleBtn) advToggleBtn.classList.add('hidden');
         setRecipeAdvancedOpen(true);
         const rec = state.recipes.find(r => r.id === id);
         const totW = getTargetWater(rec);
@@ -3876,13 +3996,17 @@ export interface ScaleAdapter {
         document.getElementById('recFolderId').value = rec.folderId || '';
         document.getElementById('recTempType').value = inferTempType(rec);
         document.getElementById('recDripper').value = rec.dripper;
+        document.getElementById('recFilter').value = rec.filter || '';
         document.getElementById('recGrind').value = rec.grindSetting;
+        document.getElementById('recPrepNote').value = rec.prepNote || '';
+        document.getElementById('recPostNote').value = rec.postNote || '';
         document.getElementById('recTemp').value = rec.waterTemp;
         syncRecipePickerLabels();
         setTempDialValue(rec.waterTemp, false);
         ensureRecipeParamDropdowns(rec.dose, rec.bypassWater, rec.targetTds);
         rec.steps.forEach(s => addRecipeStepRow(s.label, s.startSec, s.targetWeight));
       } else {
+        if (advToggleBtn) advToggleBtn.classList.remove('hidden');
         setRecipeAdvancedOpen(false);
         const qEl = document.getElementById('recQuickTotalWater');
         if (qEl) qEl.value = '250';
@@ -3892,7 +4016,10 @@ export interface ScaleAdapter {
         document.getElementById('recFolderId').value = recipeFilter.folderId !== 'all' ? recipeFilter.folderId : '';
         document.getElementById('recTempType').value = recipeFilter.tempType !== 'all' ? recipeFilter.tempType : 'hot';
         document.getElementById('recDripper').value = 'V60 01';
+        document.getElementById('recFilter').value = '';
         document.getElementById('recGrind').value = 'C40 · 22클릭';
+        document.getElementById('recPrepNote').value = '';
+        document.getElementById('recPostNote').value = '';
         document.getElementById('recTemp').value = 93;
         syncRecipePickerLabels();
         setTempDialValue(93, false);
@@ -3937,6 +4064,244 @@ export interface ScaleAdapter {
       if (bDisp) bDisp.innerHTML = `${bVal}<span class="text-[11px] font-bold text-muted ml-0.5">g</span>`;
       if (tDisp) tDisp.innerHTML = `${tVal.toFixed(2)}<span class="text-[11px] font-bold text-muted ml-0.5">%</span>`;
       if (qDisp) qDisp.innerHTML = `${qVal}<span class="text-[11px] font-bold text-muted ml-0.5">g</span>`;
+      syncQuickRatioUI(dVal, qVal);
+    }
+
+    function formatBrewRatio(dose, totalWater) {
+      const d = Number(dose) || 0;
+      const w = Number(totalWater) || 0;
+      if (d <= 0 || w <= 0) return '-';
+      const r = w / d;
+      return Math.abs(r - Math.round(r)) < 0.05 ? String(Math.round(r)) : r.toFixed(1);
+    }
+
+    const RATIO_MIN = 5;
+    const RATIO_MAX = 25;
+    const RATIO_PX_PER_UNIT = 36;
+    let ratioDialOpen = false;
+    let ratioDialCurrent = 15;
+    let ratioDialDrag = { active: false, startX: 0, lastX: 0, lastT: 0, startVal: 15, lastInt: 15, vel: 0, raf: null };
+
+    function stopRatioDialMomentum() {
+      if (ratioDialDrag.raf) {
+        cancelAnimationFrame(ratioDialDrag.raf);
+        ratioDialDrag.raf = null;
+      }
+    }
+
+    function updateRatioChipHighlight(activeRatio) {
+      const chips = document.querySelectorAll('#recRatioChips button[data-ratio]');
+      chips.forEach(btn => {
+        const targetR = Number(btn.dataset.ratio);
+        const active = activeRatio > 0 && Math.abs(activeRatio - targetR) < 0.15;
+        btn.className = active
+          ? 'h-7 rounded-lg border border-ink bg-ink text-[color:var(--c-btn-ink)] text-[10px] font-mono font-extrabold active:scale-[0.95] transition'
+          : 'h-7 rounded-lg border border-borderline bg-surface text-[10px] font-mono font-bold text-ink hover:border-ink/40 active:scale-[0.95] transition';
+      });
+    }
+
+    // Lightweight UI update during drag/momentum (no DOM rebuilds, never touches ruler transform)
+    function previewRatioIntUI(intVal) {
+      const snapped = Math.max(RATIO_MIN, Math.min(RATIO_MAX, Math.round(intVal)));
+      const dose = Number(document.getElementById('recDose')?.value) || 17;
+      const total = Math.max(80, Math.min(600, Math.round(dose * snapped)));
+      const disp = document.getElementById('recRatioDisplay');
+      if (disp) disp.textContent = `1:${snapped}`;
+      const qDisp = document.getElementById('recQuickTotalDisplay');
+      if (qDisp) qDisp.innerHTML = `${total}<span class="text-[11px] font-bold text-muted ml-0.5">g</span>`;
+      const qEl = document.getElementById('recQuickTotalWater');
+      if (qEl) qEl.value = String(total);
+      updateRatioChipHighlight(snapped);
+    }
+
+    function commitRatioValue(nextVal, withFeedback = false) {
+      const clamped = Math.max(RATIO_MIN, Math.min(RATIO_MAX, Math.round(nextVal * 2) / 2));
+      const up = clamped > ratioDialCurrent;
+      ratioDialCurrent = clamped;
+      ratioDialDrag.lastInt = Math.round(clamped);
+      const dose = Number(document.getElementById('recDose')?.value) || 17;
+      const total = Math.max(80, Math.min(600, Math.round(dose * ratioDialCurrent)));
+      const qEl = document.getElementById('recQuickTotalWater');
+      if (qEl) qEl.value = String(total);
+      rebuildQuickDefaultSteps(dose, total);
+      syncRecipeParamDisplays();
+      updateRatioDialVisual(ratioDialCurrent);
+      if (withFeedback) {
+        triggerHaptic(6);
+        playTick(up);
+      }
+    }
+
+    function nudgeRatioStep(delta) {
+      stopRatioDialMomentum();
+      const base = Math.round(ratioDialCurrent * 2) / 2;
+      const next = Math.max(RATIO_MIN, Math.min(RATIO_MAX, base + delta));
+      if (next === base) return;
+      commitRatioValue(next, true);
+    }
+
+    function setRatioDialOpenState(open) {
+      stopRatioDialMomentum();
+      ratioDialOpen = Boolean(open);
+      const outer = document.getElementById('ratioDialOuter');
+      const hint = document.getElementById('recRatioHint');
+      if (outer) {
+        outer.style.gridTemplateRows = ratioDialOpen ? '1fr' : '0fr';
+        outer.style.opacity = ratioDialOpen ? '1' : '0';
+        outer.style.transform = ratioDialOpen ? 'translateY(0)' : 'translateY(-4px)';
+        outer.style.pointerEvents = ratioDialOpen ? 'auto' : 'none';
+      }
+      if (hint) hint.textContent = ratioDialOpen ? '닫기 ▴' : '눌러서 다이얼 ▾';
+      if (ratioDialOpen) {
+        requestAnimationFrame(() => {
+          buildRatioDialRuler();
+          updateRatioDialVisual(ratioDialCurrent);
+        });
+      }
+    }
+
+    function toggleRatioDial() {
+      setRatioDialOpenState(!ratioDialOpen);
+      triggerHaptic(10);
+      playTick(ratioDialOpen);
+    }
+
+    function buildRatioDialRuler() {
+      const ruler = document.getElementById('ratioDialRuler');
+      if (!ruler || ruler.dataset.built === '1') return;
+      let ticks = '';
+      for (let val = RATIO_MIN; val <= RATIO_MAX; val++) {
+        const x = (val - RATIO_MIN) * RATIO_PX_PER_UNIT;
+        const isEven = val % 2 === 0;
+        ticks += `<div class="absolute bottom-0 flex flex-col items-center" style="left:${x}px; transform:translateX(-50%); width:34px;">` +
+          `<span class="text-[10px] font-mono ${isEven ? 'font-extrabold text-ink/80' : 'font-semibold text-muted'} mb-1 tabular">1:${val}</span>` +
+          `<div class="${isEven ? 'h-4 w-[1.5px] bg-ink/85' : 'h-3 w-px bg-borderline'}"></div></div>`;
+      }
+      ruler.innerHTML = ticks;
+      ruler.dataset.built = '1';
+      updateRatioDialVisual(ratioDialCurrent);
+    }
+
+    function updateRatioDialVisual(val) {
+      const ruler = document.getElementById('ratioDialRuler');
+      if (!ruler) return;
+      const clamped = Math.max(RATIO_MIN, Math.min(RATIO_MAX, val));
+      ruler.style.transform = `translateX(${-(clamped - RATIO_MIN) * RATIO_PX_PER_UNIT}px)`;
+    }
+
+    function startRatioDialDrag(e) {
+      stopRatioDialMomentum();
+      buildRatioDialRuler();
+      const now = performance.now();
+      ratioDialDrag.active = true;
+      ratioDialDrag.startX = e.clientX;
+      ratioDialDrag.lastX = e.clientX;
+      ratioDialDrag.lastT = now;
+      ratioDialDrag.startVal = ratioDialCurrent;
+      ratioDialDrag.lastInt = Math.round(ratioDialCurrent);
+      ratioDialDrag.vel = 0;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+
+    function moveRatioDialDrag(e) {
+      if (!ratioDialDrag.active) return;
+      const now = performance.now();
+      const dt = Math.max(1, now - ratioDialDrag.lastT);
+      const stepDx = e.clientX - ratioDialDrag.lastX;
+      const instVel = -(stepDx / RATIO_PX_PER_UNIT) / dt;
+      // Match water temperature dial smoothing for tactile, silky feel
+      const smoothed = ratioDialDrag.vel * 0.65 + instVel * 0.35;
+      ratioDialDrag.vel = Math.max(-0.032, Math.min(0.032, smoothed));
+      ratioDialDrag.lastX = e.clientX;
+      ratioDialDrag.lastT = now;
+
+      const dx = e.clientX - ratioDialDrag.startX;
+      const raw = ratioDialDrag.startVal - dx / RATIO_PX_PER_UNIT;
+      const clamped = Math.max(RATIO_MIN, Math.min(RATIO_MAX, raw));
+      ratioDialCurrent = clamped;
+      updateRatioDialVisual(clamped);
+
+      const nextInt = Math.round(clamped);
+      if (nextInt !== ratioDialDrag.lastInt) {
+        const up = nextInt > ratioDialDrag.lastInt;
+        ratioDialDrag.lastInt = nextInt;
+        previewRatioIntUI(nextInt);
+        triggerHaptic(6);
+        playTick(up);
+      }
+    }
+
+    function runRatioDialMomentum() {
+      let lastFrame = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(32, Math.max(8, now - lastFrame));
+        lastFrame = now;
+        const v = ratioDialDrag.vel;
+
+        if (Math.abs(v) < 0.0009) {
+          // Gently ease onto nearest integer tick
+          const target = Math.max(RATIO_MIN, Math.min(RATIO_MAX, Math.round(ratioDialCurrent)));
+          const diff = target - ratioDialCurrent;
+          if (Math.abs(diff) < 0.015) {
+            ratioDialDrag.raf = null;
+            commitRatioValue(target, false);
+            return;
+          }
+          ratioDialCurrent += diff * 0.28;
+          updateRatioDialVisual(ratioDialCurrent);
+          ratioDialDrag.raf = requestAnimationFrame(tick);
+          return;
+        }
+
+        let next = ratioDialCurrent + v * dt;
+        if (next <= RATIO_MIN) {
+          next = RATIO_MIN;
+          ratioDialDrag.vel = 0;
+        } else if (next >= RATIO_MAX) {
+          next = RATIO_MAX;
+          ratioDialDrag.vel = 0;
+        } else {
+          ratioDialDrag.vel *= Math.pow(0.925, dt / 16.67);
+        }
+
+        ratioDialCurrent = next;
+        updateRatioDialVisual(next);
+
+        const nextInt = Math.round(next);
+        if (nextInt !== ratioDialDrag.lastInt) {
+          const up = nextInt > ratioDialDrag.lastInt;
+          ratioDialDrag.lastInt = nextInt;
+          previewRatioIntUI(nextInt);
+          triggerHaptic(5);
+          playTick(up);
+        }
+
+        ratioDialDrag.raf = requestAnimationFrame(tick);
+      };
+      ratioDialDrag.raf = requestAnimationFrame(tick);
+    }
+
+    function endRatioDialDrag() {
+      if (!ratioDialDrag.active) return;
+      ratioDialDrag.active = false;
+      runRatioDialMomentum();
+    }
+
+    function syncQuickRatioUI(dose, totalWater) {
+      if (ratioDialDrag.active || ratioDialDrag.raf) return;
+      const disp = document.getElementById('recRatioDisplay');
+      const d = Number(dose) || 0;
+      const w = Number(totalWater) || 0;
+      const ratio = d > 0 ? w / d : 0;
+      if (ratio > 0) ratioDialCurrent = Math.max(RATIO_MIN, Math.min(RATIO_MAX, ratio));
+      if (disp) disp.textContent = d > 0 && w > 0 ? `1:${formatBrewRatio(d, w)}` : '-';
+      if (ratioDialOpen) updateRatioDialVisual(ratioDialCurrent);
+      updateRatioChipHighlight(d > 0 ? ratio : 0);
+    }
+
+    function applyQuickRatio(ratioNum) {
+      stopRatioDialMomentum();
+      commitRatioValue(ratioNum, true);
     }
 
     let recipeAdvOpen = false;
@@ -3945,7 +4310,12 @@ export interface ScaleAdapter {
       const wrap = document.getElementById('recAdvancedWrap');
       const txt = document.getElementById('recAdvToggleText');
       const chev = document.getElementById('recAdvChevron');
-      if (wrap) wrap.classList.toggle('hidden', !recipeAdvOpen);
+      if (wrap) {
+        wrap.style.gridTemplateRows = recipeAdvOpen ? '1fr' : '0fr';
+        wrap.style.opacity = recipeAdvOpen ? '1' : '0';
+        wrap.style.transform = recipeAdvOpen ? 'translateY(0)' : 'translateY(-6px)';
+        wrap.style.pointerEvents = recipeAdvOpen ? 'auto' : 'none';
+      }
       if (txt) txt.textContent = recipeAdvOpen ? '상세 설정 접기' : '상세 설정 펼치기 (드리퍼 · 그라인더 · 분할 푸어)';
       if (chev) chev.classList.toggle('rotate-180', recipeAdvOpen);
     }
@@ -4036,6 +4406,8 @@ export interface ScaleAdapter {
 
       const listEl = document.getElementById('paramWheelList');
       if (listEl) {
+        listEl._syncGuardUntil = performance.now() + 500;
+        listEl.style.scrollSnapType = 'none';
         listEl.innerHTML = vals.map((v, i) => `
           <button type="button" data-idx="${i}" onclick="pickParamWheelIndex(${i})"
             class="snap-center w-full h-9 flex items-center justify-center font-sans tabular text-base font-bold text-muted/40">
@@ -4044,7 +4416,12 @@ export interface ScaleAdapter {
         `).join('');
       }
       openModal('paramPickerModal');
+      syncParamWheelPosition(true);
       requestAnimationFrame(() => syncParamWheelPosition(true));
+      setTimeout(() => {
+        syncParamWheelPosition(true);
+        if (listEl) listEl.style.scrollSnapType = '';
+      }, 90);
     }
 
     function syncParamWheelPosition(instant = true) {
@@ -4058,7 +4435,7 @@ export interface ScaleAdapter {
         if (d < bestDiff) { bestDiff = d; bestIdx = i; }
       }
       paramPickerState.lastIdx = bestIdx;
-      list._syncGuardUntil = performance.now() + 260;
+      list._syncGuardUntil = performance.now() + 300;
       list.scrollTop = bestIdx * 36;
       highlightParamWheelItem(bestIdx);
     }
@@ -4607,7 +4984,10 @@ export interface ScaleAdapter {
         folderId: document.getElementById('recFolderId').value,
         tempType: document.getElementById('recTempType').value,
         dripper: document.getElementById('recDripper').value.trim(),
+        filter: (document.getElementById('recFilter')?.value || '').trim(),
         grindSetting: document.getElementById('recGrind').value.trim(),
+        prepNote: (document.getElementById('recPrepNote')?.value || '').trim(),
+        postNote: (document.getElementById('recPostNote')?.value || '').trim(),
         dose: Number(document.getElementById('recDose').value) || 17,
         waterTemp: Number(document.getElementById('recTemp').value) || 93,
         bypassWater: Number(document.getElementById('recBypass').value) || 0,
@@ -4642,56 +5022,86 @@ export interface ScaleAdapter {
       const total = getTargetWater(rec);
 
       document.getElementById('rdBadges').innerHTML = `
-        <span class="px-2 py-0.5 rounded-md bg-elevated text-ink text-[11px] font-bold">${rec.dripper}</span>
         <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold ${tType === 'ice' ? 'bg-[#3B6E8C] text-[#F7F6F0]' : 'bg-[#C95D3A] text-[#F7F6F0]'}">${tType === 'ice' ? 'ICE' : 'HOT'}</span>
         ${folder ? `<span class="px-2 py-0.5 rounded-md bg-bg border border-borderline text-[10px] font-semibold text-muted">${folder.name}</span>` : ''}
       `;
+
       document.getElementById('rdTitle').textContent = rec.name;
-      document.getElementById('rdSubtitle').textContent = `${rec.grindSetting || '분쇄도 미입력'}${rec.bypassWater ? ` · 바이패스 +${rec.bypassWater}g` : ''}`;
+      const rdSubEl = document.getElementById('rdSubtitle');
+      const showHotBypass = tType !== 'ice' && Number(rec.bypassWater) > 0;
+      if (rdSubEl) {
+        if (showHotBypass) {
+          rdSubEl.textContent = `바이패스 +${rec.bypassWater}g`;
+          rdSubEl.classList.remove('hidden');
+        } else {
+          rdSubEl.textContent = '';
+          rdSubEl.classList.add('hidden');
+        }
+      }
 
       const rdSpecsEl = document.getElementById('rdSpecs');
       const showIce = tType === 'ice' && Number(rec.bypassWater) > 0;
       if (rdSpecsEl) {
-        rdSpecsEl.className = `grid ${showIce ? 'grid-cols-5' : 'grid-cols-4'} gap-1.5 text-center bg-surface rounded-2xl p-3.5 sm:p-4 border border-borderline`;
+        rdSpecsEl.className = 'bg-surface rounded-2xl px-4 py-3 border border-borderline space-y-2.5';
         rdSpecsEl.innerHTML = `
-          <div><p class="text-[10px] text-muted">투입량</p><p class="text-sm font-mono font-bold tabular text-ink mt-0.5">${rec.dose}g</p></div>
-          <div><p class="text-[10px] text-muted">총 물량</p><p class="text-sm font-mono font-bold tabular text-ink mt-0.5">${total}g</p></div>
-          ${showIce ? `<div><p class="text-[10px] font-bold text-[#3B6E8C]">얼음</p><p class="text-sm font-mono font-extrabold tabular text-[#3B6E8C] mt-0.5">${rec.bypassWater}g</p></div>` : ''}
-          <div><p class="text-[10px] text-muted">물 온도</p><p class="text-sm font-mono font-bold tabular text-ink mt-0.5">${rec.waterTemp}°C</p></div>
-          <div><p class="text-[10px] text-muted">목표 TDS</p><p class="text-sm font-mono font-bold tabular text-ink mt-0.5">${rec.targetTds}%</p></div>
+          <div class="grid grid-cols-2 gap-2 pb-2.5 border-b border-borderline/60">
+            <div class="min-w-0 flex items-center justify-center gap-1.5"><span class="text-[11px] font-semibold text-muted shrink-0">드리퍼</span><span class="text-sm sm:text-base font-extrabold text-ink truncate">${rec.dripper || '-'}</span></div>
+            <div class="min-w-0 flex items-center justify-center gap-1.5 border-l border-borderline/60 pl-2"><span class="text-[11px] font-semibold text-muted shrink-0">필터</span><span class="text-sm sm:text-base font-extrabold ${rec.filter ? 'text-ink' : 'text-muted/70'} truncate">${rec.filter || '미설정'}</span></div>
+          </div>
+          <div class="grid ${showIce ? 'grid-cols-5' : 'grid-cols-4'} gap-1.5 text-center">
+            <div><p class="text-[11px] text-muted">투입량</p><p class="text-base sm:text-lg font-mono font-extrabold tabular text-ink mt-0.5">${rec.dose}g</p></div>
+            <div><p class="text-[11px] text-muted">총 물량</p><p class="text-base sm:text-lg font-mono font-extrabold tabular text-ink mt-0.5">${total}g</p></div>
+            ${showIce ? `<div><p class="text-[11px] font-bold text-[#3B6E8C]">얼음</p><p class="text-base sm:text-lg font-mono font-extrabold tabular text-[#3B6E8C] mt-0.5">${rec.bypassWater}g</p></div>` : ''}
+            <div><p class="text-[11px] text-muted">물 온도</p><p class="text-base sm:text-lg font-mono font-extrabold tabular text-ink mt-0.5">${rec.waterTemp}°C</p></div>
+            <div><p class="text-[11px] text-muted">목표 TDS</p><p class="text-base sm:text-lg font-mono font-extrabold tabular text-ink mt-0.5">${rec.targetTds}%</p></div>
+          </div>
         `;
       }
 
       const rdBeanBox = document.getElementById('rdBeanBox');
       if (rdBeanBox) {
         rdBeanBox.innerHTML = `
-          <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-muted">분쇄도 환산</p>
-              <p class="text-sm font-bold text-ink truncate mt-0.5">${rec.grindSetting || '분쇄도 미입력'}</p>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-muted">분쇄도 환산</p>
+              <p class="text-base sm:text-lg font-extrabold text-ink truncate mt-0.5 leading-tight">${rec.grindSetting || '분쇄도 미입력'}${rec.grindSetting ? ` <span class="font-mono font-medium text-[11px] sm:text-xs text-muted/75">· ${formatGrindMicron(rec.grindSetting)}</span>` : ''}</p>
             </div>
-            <button type="button" onclick="openGrindConvertModal('${rec.id}')" class="shrink-0 h-10 px-3.5 rounded-xl bg-ink text-[color:var(--c-btn-ink)] text-xs font-extrabold flex items-center gap-1.5 active:scale-[0.97] transition">
-              <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+            <button type="button" onclick="openGrindConvertModal('${rec.id}')" class="shrink-0 ml-auto h-8 px-2.5 rounded-lg bg-ink text-[color:var(--c-btn-ink)] text-[11px] font-bold flex items-center gap-1 active:scale-[0.96] transition">
+              <i data-lucide="arrow-left-right" class="w-3 h-3"></i>
               <span>다른 그라인더</span>
             </button>
           </div>`;
       }
 
       document.getElementById('rdStepsBox').innerHTML =
-        `<div class="text-xs font-extrabold tracking-widest text-muted uppercase pt-1 pb-2.5">전체 푸어 타임라인</div>` +
+        `<div class="text-[11px] font-extrabold tracking-widest text-muted uppercase pt-0.5 pb-1.5">전체 푸어 타임라인</div>` +
         (rec.steps || []).map(st => `
-          <div class="flex items-center justify-between py-3.5 sm:py-4 border-t border-borderline/60 tabular gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="text-lg sm:text-xl font-extrabold text-ink w-[96px] sm:w-[112px] shrink-0 truncate">${st.label}</span>
-              <span class="text-base sm:text-lg font-mono font-bold text-muted shrink-0">${formatTime(st.startSec)}</span>
-            </div>
-            <div class="font-mono shrink-0 flex items-center justify-end whitespace-nowrap">
-              <span class="text-sm sm:text-base text-muted inline-block w-[52px] sm:w-[62px] text-right">+${st.addedWeight}g</span>
-              <span class="text-base sm:text-lg text-muted inline-block w-[20px] text-center mx-1">→</span>
-              <span class="text-lg sm:text-xl text-ink font-extrabold inline-block w-[56px] sm:w-[66px] text-right">${st.targetWeight}g</span>
+          <div class="py-2 border-t border-borderline/60 tabular space-y-0.5">
+            <div class="text-sm sm:text-base font-extrabold text-muted leading-tight truncate">${st.label}</div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xl sm:text-2xl font-mono font-extrabold text-ink/90 shrink-0">${formatTime(st.startSec)}</span>
+              <div class="font-mono shrink-0 flex items-center justify-end whitespace-nowrap">
+                <span class="text-lg sm:text-xl text-muted font-bold inline-block w-[62px] sm:w-[70px] text-right">+${st.addedWeight}g</span>
+                <span class="text-lg text-muted inline-block w-[20px] text-center mx-0.5">→</span>
+                <span class="text-2xl sm:text-[26px] text-ink font-extrabold inline-block w-[68px] sm:w-[76px] text-right leading-none">${st.targetWeight}g</span>
+              </div>
             </div>
           </div>
         `).join('');
+
+      const rdNotesBox = document.getElementById('rdNotesBox');
+      if (rdNotesBox) {
+        if (rec.prepNote || rec.postNote) {
+          rdNotesBox.classList.remove('hidden');
+          rdNotesBox.innerHTML = `
+            ${rec.prepNote ? `<div><p class="text-[10px] font-bold uppercase tracking-wider text-muted mb-0.5">사전 준비사항</p><p class="text-xs text-ink leading-relaxed whitespace-pre-line">${rec.prepNote}</p></div>` : ''}
+            ${rec.postNote ? `<div><p class="text-[10px] font-bold uppercase tracking-wider text-muted mb-0.5">추출 후 사항</p><p class="text-xs text-ink leading-relaxed whitespace-pre-line">${rec.postNote}</p></div>` : ''}
+          `;
+        } else {
+          rdNotesBox.classList.add('hidden');
+          rdNotesBox.innerHTML = '';
+        }
+      }
 
       document.getElementById('rdEditBtn').onclick = () => {
         closeModal('recipeDetailModal');
@@ -5407,6 +5817,16 @@ export interface ScaleAdapter {
         'Orea (오레아)': ['Orea V4'],
         'April (에이프릴)': ['April Brewer']
       },
+      filter: {
+        'Hario (하리오)': ['V60 01 화이트', 'V60 01 내추럴', 'V60 02 화이트', 'V60 02 내추럴', 'Switch 02 필터'],
+        'CAFEC (카펙)': ['아바카 01', '아바카 02', '아바카 플러스 01', '아바카 플러스 02', 'TH-1 (라이트)', 'TH-2 (미디엄)', 'TH-3 (다크)', 'Deep 27 필터'],
+        'Kalita (칼리타)': ['웨이브 155 화이트', '웨이브 185 화이트', '웨이브 155 내추럴', '웨이브 185 내추럴', '101 사다리꼴', '102 사다리꼴'],
+        'Sibarist (시바리스트)': ['FAST 01', 'FAST 02', 'FAST Flat', 'B3'],
+        'Origami (오리가미)': ['콘 필터 S', '콘 필터 M'],
+        'Orea / April': ['Orea Flat 필터', 'April Paper 필터'],
+        'AeroPress (에어로프레스)': ['페이퍼 마이크로필터', '메탈 필터'],
+        '기타': ['융 필터 (넬)', '메탈/스테인리스 필터', '무표백 일반 필터']
+      },
       grinder: {
         'Comandante (코만단테)': ['C40 MK4', 'C40 Red Clix', 'C60 Baracuda', 'X25 Trailmaster'],
         '1Zpresso (원지프레소)': ['ZP6 Special', 'K-Ultra', 'X-Ultra', 'J-Ultra', 'Q Air'],
@@ -5502,10 +5922,16 @@ export interface ScaleAdapter {
       if (fTxt) fTxt.textContent = fObj ? fObj.name : '미분류';
 
       const dVal = document.getElementById('recDripper')?.value || '선택하세요';
+      const fiVal = document.getElementById('recFilter')?.value || '';
       const gVal = document.getElementById('recGrind')?.value || '선택하세요';
       const dTxt = document.getElementById('recDripperDisplayText');
+      const fiTxt = document.getElementById('recFilterDisplayText');
       const gTxt = document.getElementById('recGrindDisplayText');
       if (dTxt) dTxt.textContent = dVal;
+      if (fiTxt) {
+        fiTxt.textContent = fiVal || '선택하세요';
+        fiTxt.classList.toggle('text-muted', !fiVal);
+      }
       if (gTxt) gTxt.textContent = gVal;
     }
 
@@ -5646,20 +6072,283 @@ export interface ScaleAdapter {
       return { text: `${formatGrindVal(stepped, guide.step)} ${guide.unit}`, sub: '' };
     }
 
+    function estimateMicronsFromIndex(idx) {
+      const clamped = Math.max(0, Math.min(100, Number(idx) || 0));
+      const um = clamped <= 50
+        ? 200 + (clamped / 50) * 430
+        : 630 + ((clamped - 50) / 50) * 570;
+      return Math.round(um / 10) * 10;
+    }
+
+    function formatGrindMicron(grindStr) {
+      const detected = detectModelAndValue(grindStr || '');
+      return `약 ${estimateMicronsFromIndex(detected.index)}µm`;
+    }
+
+    function computeIndexFromModelVal(model, val) {
+      const anc = GRINDER_SCALE_ANCHORS[model] || { fine: 6, v60: 21, coarse: 40 };
+      let idx = 50;
+      if (val <= anc.v60) {
+        idx = 50 * ((val - anc.fine) / Math.max(0.01, anc.v60 - anc.fine));
+      } else {
+        idx = 50 + 50 * ((val - anc.v60) / Math.max(0.01, anc.coarse - anc.v60));
+      }
+      return Math.max(0, Math.min(100, idx));
+    }
+
     function openGrindConvertModal(recipeId) {
       const rec = state.recipes.find(r => r.id === recipeId);
       if (!rec) return;
       triggerHaptic(14);
       playTick(true);
       const detected = detectModelAndValue(rec.grindSetting || '');
-      gcState.index = detected.index;
+      gcState.recipeId = recipeId;
       gcState.sourceModel = detected.model;
+      gcState.val = detected.val;
+      gcState.initialVal = detected.val;
+      gcState.index = detected.index;
       gcState.sourceStr = rec.grindSetting || `${detected.model} · ${detected.val}`;
       gcState.brandFilter = '전체';
-      const srcEl = document.getElementById('gcSourceLabel');
-      if (srcEl) srcEl.textContent = `기준: ${gcState.sourceStr} (인덱스 ${Math.round(gcState.index)}/100)`;
+      gcState.wheelOpen = false;
+      setGcWheelOpenState(false);
       renderGrindConvertModal();
       openModal('grindConvertModal');
+    }
+
+    let gcDialDrag = { active: false, startX: 0, lastX: 0, lastT: 0, startVal: 22, lastStepVal: 22, vel: 0, raf: null };
+    let gcDialPxPerStep = 18;
+    let gcDialCurrentVal = 22;
+
+    function stopGcDialMomentum() {
+      if (gcDialDrag.raf) {
+        cancelAnimationFrame(gcDialDrag.raf);
+        gcDialDrag.raf = null;
+      }
+    }
+
+    function setGcWheelOpenState(open) {
+      stopGcDialMomentum();
+      gcState.wheelOpen = Boolean(open);
+      const outer = document.getElementById('gcWheelOuter');
+      const hint = document.getElementById('gcWheelHint');
+      if (outer) {
+        outer.style.gridTemplateRows = gcState.wheelOpen ? '1fr' : '0fr';
+        outer.style.opacity = gcState.wheelOpen ? '1' : '0';
+        outer.style.transform = gcState.wheelOpen ? 'translateY(0)' : 'translateY(-4px)';
+        outer.style.pointerEvents = gcState.wheelOpen ? 'auto' : 'none';
+      }
+      if (hint) hint.textContent = gcState.wheelOpen ? '닫기 ▴' : '다이얼 ▾';
+      if (gcState.wheelOpen) {
+        requestAnimationFrame(() => {
+          buildGcDialRuler();
+          updateGcDialVisual(gcState.val);
+        });
+      }
+    }
+
+    function toggleGcWheel() {
+      setGcWheelOpenState(!gcState.wheelOpen);
+      triggerHaptic(10);
+      playTick(gcState.wheelOpen);
+    }
+
+    function getGcDialMeta() {
+      const model = gcState.sourceModel || 'C40 MK4';
+      const guide = getGrinderGuide(model);
+      const step = guide.step || 1;
+      const totalSteps = Math.max(1, Math.round((guide.max - guide.min) / step));
+      // Keep tick spacing comfortable across both 40-click and 240-click grinders
+      const pxPerStep = totalSteps > 120 ? 11 : (totalSteps > 70 ? 14 : 18);
+      const majorEvery = step < 1 ? 10 : (totalSteps > 120 ? 10 : 5);
+      return { model, guide, step, totalSteps, pxPerStep, majorEvery };
+    }
+
+    function buildGcDialRuler() {
+      const ruler = document.getElementById('gcDialRuler');
+      if (!ruler) return;
+      const { model, guide, step, totalSteps, pxPerStep, majorEvery } = getGcDialMeta();
+      gcDialPxPerStep = pxPerStep;
+      const sig = `${model}|${guide.min}|${guide.max}|${step}`;
+      if (ruler.dataset.sig === sig) return;
+      let ticks = '';
+      for (let i = 0; i <= totalSteps; i++) {
+        const val = step < 1 ? Math.round((guide.min + i * step) * 10) / 10 : Math.round(guide.min + i * step);
+        const isMajor = i % majorEvery === 0;
+        const x = i * pxPerStep;
+        ticks += `<div class="absolute bottom-0 flex flex-col items-center" style="left:${x}px; transform:translateX(-50%); width:28px;">` +
+          (isMajor ? `<span class="text-[10px] font-mono font-bold text-muted mb-1 tabular">${formatGrindVal(val, step)}</span>` : '') +
+          `<div class="${isMajor ? 'h-4 w-[1.5px] bg-ink/80' : 'h-2.5 w-px bg-borderline'}"></div></div>`;
+      }
+      ruler.innerHTML = ticks;
+      ruler.dataset.sig = sig;
+      gcDialCurrentVal = Number(gcState.val) || guide.def;
+      updateGcDialVisual(gcDialCurrentVal);
+    }
+
+    function updateGcDialVisual(val) {
+      const ruler = document.getElementById('gcDialRuler');
+      if (!ruler) return;
+      const { guide, step, pxPerStep } = getGcDialMeta();
+      const clamped = Math.max(guide.min, Math.min(guide.max, Number(val)));
+      const offsetSteps = (clamped - guide.min) / step;
+      ruler.style.transform = `translateX(${-offsetSteps * pxPerStep}px)`;
+    }
+
+    function previewGcDialStepUI(stepVal) {
+      const { model, guide, step } = getGcDialMeta();
+      const snapped = Math.max(guide.min, Math.min(guide.max, step < 1 ? Math.round(stepVal * 10) / 10 : Math.round(stepVal)));
+      gcState.val = snapped;
+      gcState.index = computeIndexFromModelVal(model, snapped);
+      renderGrindConvertModal();
+    }
+
+    function startGcDialDrag(e) {
+      stopGcDialMomentum();
+      buildGcDialRuler();
+      const { guide } = getGcDialMeta();
+      const now = performance.now();
+      gcDialCurrentVal = Number(gcState.val) || guide.def;
+      gcDialDrag.active = true;
+      gcDialDrag.startX = e.clientX;
+      gcDialDrag.lastX = e.clientX;
+      gcDialDrag.lastT = now;
+      gcDialDrag.startVal = gcDialCurrentVal;
+      gcDialDrag.lastStepVal = gcDialCurrentVal;
+      gcDialDrag.vel = 0;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+
+    function moveGcDialDrag(e) {
+      if (!gcDialDrag.active) return;
+      const { guide, step, pxPerStep } = getGcDialMeta();
+      const now = performance.now();
+      const dt = Math.max(1, now - gcDialDrag.lastT);
+      const stepDx = e.clientX - gcDialDrag.lastX;
+      const instVel = -(stepDx / pxPerStep) * step / dt;
+      const smoothed = gcDialDrag.vel * 0.65 + instVel * 0.35;
+      const maxVel = step * 0.065;
+      gcDialDrag.vel = Math.max(-maxVel, Math.min(maxVel, smoothed));
+      gcDialDrag.lastX = e.clientX;
+      gcDialDrag.lastT = now;
+
+      const dx = e.clientX - gcDialDrag.startX;
+      const raw = gcDialDrag.startVal - (dx / pxPerStep) * step;
+      const clamped = Math.max(guide.min, Math.min(guide.max, raw));
+      gcDialCurrentVal = clamped;
+      updateGcDialVisual(clamped);
+
+      const snapped = step < 1
+        ? Math.round(clamped * 10) / 10
+        : Math.round(clamped);
+      if (snapped !== gcDialDrag.lastStepVal) {
+        const up = snapped > gcDialDrag.lastStepVal;
+        gcDialDrag.lastStepVal = snapped;
+        previewGcDialStepUI(snapped);
+        triggerHaptic(5);
+        playTick(up);
+      }
+    }
+
+    function runGcDialMomentum() {
+      const { guide, step } = getGcDialMeta();
+      let lastFrame = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(32, Math.max(8, now - lastFrame));
+        lastFrame = now;
+        const v = gcDialDrag.vel;
+
+        if (Math.abs(v) < step * 0.0012) {
+          const target = Math.max(guide.min, Math.min(guide.max, step < 1 ? Math.round(gcDialCurrentVal * 10) / 10 : Math.round(gcDialCurrentVal)));
+          const diff = target - gcDialCurrentVal;
+          if (Math.abs(diff) < step * 0.02) {
+            gcDialCurrentVal = target;
+            updateGcDialVisual(target);
+            gcDialDrag.raf = null;
+            previewGcDialStepUI(target);
+            return;
+          }
+          gcDialCurrentVal += diff * 0.28;
+          updateGcDialVisual(gcDialCurrentVal);
+          gcDialDrag.raf = requestAnimationFrame(tick);
+          return;
+        }
+
+        let next = gcDialCurrentVal + v * dt;
+        if (next <= guide.min) {
+          next = guide.min;
+          gcDialDrag.vel = 0;
+        } else if (next >= guide.max) {
+          next = guide.max;
+          gcDialDrag.vel = 0;
+        } else {
+          gcDialDrag.vel *= Math.pow(0.925, dt / 16.67);
+        }
+
+        gcDialCurrentVal = next;
+        updateGcDialVisual(next);
+
+        const snapped = step < 1 ? Math.round(next * 10) / 10 : Math.round(next);
+        if (snapped !== gcDialDrag.lastStepVal) {
+          const up = snapped > gcDialDrag.lastStepVal;
+          gcDialDrag.lastStepVal = snapped;
+          previewGcDialStepUI(snapped);
+          triggerHaptic(5);
+          playTick(up);
+        }
+
+        gcDialDrag.raf = requestAnimationFrame(tick);
+      };
+      gcDialDrag.raf = requestAnimationFrame(tick);
+    }
+
+    function endGcDialDrag() {
+      if (!gcDialDrag.active) return;
+      gcDialDrag.active = false;
+      runGcDialMomentum();
+    }
+
+    function syncGcWheelPositionInstant(targetVal) {
+      stopGcDialMomentum();
+      gcDialCurrentVal = Number(targetVal);
+      gcDialDrag.lastStepVal = gcDialCurrentVal;
+      if (gcState.wheelOpen) updateGcDialVisual(gcDialCurrentVal);
+    }
+
+    function adjustGcSourceClick(stepDir) {
+      const model = gcState.sourceModel || 'C40 MK4';
+      const guide = getGrinderGuide(model);
+      const step = guide.step || 1;
+      const mult = Math.abs(stepDir) >= 5 ? (step < 1 ? 10 : 5) : 1;
+      const delta = (stepDir > 0 ? 1 : -1) * step * mult;
+      const nextRaw = (Number(gcState.val) || guide.def) + delta;
+      const nextVal = Math.max(guide.min, Math.min(guide.max, step < 1 ? Math.round(nextRaw * 10) / 10 : Math.round(nextRaw)));
+      if (nextVal === gcState.val) return;
+      gcState.val = nextVal;
+      gcState.index = computeIndexFromModelVal(model, nextVal);
+      syncGcWheelPositionInstant(nextVal);
+      triggerHaptic(8);
+      playTick(delta > 0);
+      renderGrindConvertModal();
+    }
+
+    function applyGcAdjustedToRecipe() {
+      const rec = state.recipes.find(r => r.id === gcState.recipeId);
+      if (!rec) return;
+      const model = gcState.sourceModel || 'C40 MK4';
+      const guide = getGrinderGuide(model);
+      const valText = formatGrindVal(gcState.val, guide.step);
+      const unitText = guide.dual ? '' : guide.unit;
+      rec.grindSetting = `${model} · ${valText}${unitText}`;
+      gcState.initialVal = gcState.val;
+      persistState();
+      renderRecipes();
+      if (!document.getElementById('recipeDetailModal')?.classList.contains('hidden')) {
+        openRecipeDetailModal(rec.id);
+      }
+      triggerHaptic(14);
+      playTick(true);
+      showToast(`분쇄도 변경: ${rec.grindSetting}`);
+      renderGrindConvertModal();
     }
 
     function setGcBrandFilter(brand) {
@@ -5673,6 +6362,28 @@ export interface ScaleAdapter {
       const filterEl = document.getElementById('gcBrandFilters');
       const listEl = document.getElementById('gcResultList');
       if (!filterEl || !listEl) return;
+      const srcGuide = getGrinderGuide(gcState.sourceModel || 'C40 MK4');
+      const curValNum = gcState.val !== undefined ? gcState.val : srcGuide.def;
+      const curValStr = `${formatGrindVal(curValNum, srcGuide.step)}${srcGuide.dual ? '' : srcGuide.unit}`;
+      const umVal = estimateMicronsFromIndex(gcState.index);
+      const srcEl = document.getElementById('gcSourceLabel');
+      if (srcEl) srcEl.textContent = `기준: ${gcState.sourceModel} · ${curValStr} (약 ${umVal}µm · 인덱스 ${Math.round(gcState.index)}/100)`;
+      const adjModelEl = document.getElementById('gcAdjModel');
+      const adjValEl = document.getElementById('gcAdjVal');
+      const adjMicronEl = document.getElementById('gcAdjMicron');
+      const jmBtn = document.getElementById('gcJumpMinusBtn');
+      const jpBtn = document.getElementById('gcJumpPlusBtn');
+      const applyBtn = document.getElementById('gcApplyBtn');
+      if (adjModelEl) adjModelEl.textContent = gcState.sourceModel || '기준 그라인더';
+      if (adjValEl) adjValEl.textContent = curValStr;
+      if (adjMicronEl) adjMicronEl.textContent = `약 ${umVal}µm`;
+      const jumpTxt = srcGuide.step < 1 ? (srcGuide.step * 10).toFixed(1) : '5';
+      if (jmBtn) jmBtn.textContent = `-${jumpTxt}`;
+      if (jpBtn) jpBtn.textContent = `+${jumpTxt}`;
+      if (applyBtn) {
+        const changed = gcState.initialVal !== undefined && Math.abs(Number(curValNum) - Number(gcState.initialVal)) > 0.001;
+        applyBtn.classList.toggle('hidden', !changed);
+      }
       const brandEntries = Object.entries(GEAR_CATALOG.grinder || {});
       const shortBrands = ['전체', ...brandEntries.map(([b]) => shortBrandName(b))];
       filterEl.innerHTML = shortBrands.map(b => `
@@ -5892,7 +6603,9 @@ export interface ScaleAdapter {
         customEl.value = '';
         customEl.placeholder = cat === 'folder'
           ? '폴더 이름 검색...'
-          : (cat === 'dripper' ? '드리퍼·브랜드 검색...' : '그라인더·브랜드 검색...');
+          : (cat === 'dripper'
+            ? '드리퍼·브랜드 검색...'
+            : (cat === 'filter' ? '필터·브랜드 검색...' : '그라인더·브랜드 검색...'));
       }
       if (clearBtn) { clearBtn.classList.add('hidden'); clearBtn.classList.remove('flex'); }
       if (applyBtn) {
@@ -6013,11 +6726,18 @@ export interface ScaleAdapter {
         } else {
           if (sList) sList.classList.remove('hidden');
           if (dWrap) { dWrap.classList.add('hidden'); dWrap.classList.remove('flex'); }
+          if (sList) {
+            sList._syncGuardUntil = performance.now() + 500;
+            sList.style.scrollSnapType = 'none';
+          }
           renderGrindScrollWheel();
           setGrindWheelOpenState(true);
           syncGrindWheelPosition(true);
           requestAnimationFrame(() => syncGrindWheelPosition(true));
-          setTimeout(() => { if (gearPickerState.wheelOpen) syncGrindWheelPosition(true); }, 320);
+          setTimeout(() => {
+            if (gearPickerState.wheelOpen) syncGrindWheelPosition(true);
+            if (sList) sList.style.scrollSnapType = '';
+          }, 340);
         }
       } else {
         setGrindWheelOpenState(false);
@@ -6108,6 +6828,10 @@ export interface ScaleAdapter {
         document.getElementById('recDripper').value = model;
         syncRecipePickerLabels();
         closeModal('gearPickerModal');
+      } else if (gearPickerState.cat === 'filter') {
+        document.getElementById('recFilter').value = model;
+        syncRecipePickerLabels();
+        closeModal('gearPickerModal');
       } else {
         gearPickerState.selectedModel = model;
         gearPickerState.wheelOpen = false;
@@ -6165,6 +6889,8 @@ export interface ScaleAdapter {
       playTick(true);
       if (gearPickerState.cat === 'dripper') {
         document.getElementById('recDripper').value = val;
+      } else if (gearPickerState.cat === 'filter') {
+        document.getElementById('recFilter').value = val;
       } else {
         document.getElementById('recGrind').value = val;
       }
@@ -6218,10 +6944,12 @@ export interface ScaleAdapter {
       }
 
       const isDripper = gearPickerState.cat === 'dripper';
+      const isFilter = gearPickerState.cat === 'filter';
+      const isSimple = isDripper || isFilter;
       const brands = GEAR_CATALOG[gearPickerState.cat] || {};
 
       // Step 3: Grinder setting adjuster ONLY after choosing a grinder model
-      if (!isDripper && gearPickerState.selectedModel) {
+      if (!isSimple && gearPickerState.selectedModel) {
         const model = gearPickerState.selectedModel;
         const guide = getGrinderGuide(model);
         if (titleEl) titleEl.textContent = '분쇄도 조절';
@@ -6267,12 +6995,12 @@ export interface ScaleAdapter {
       if (!gearPickerState.selectedBrand) {
         if (q) {
           // Cross-brand live model search
-          if (titleEl) titleEl.textContent = isDripper ? '드리퍼 검색 결과' : '그라인더 검색 결과';
+          if (titleEl) titleEl.textContent = isDripper ? '드리퍼 검색 결과' : (isFilter ? '필터 검색 결과' : '그라인더 검색 결과');
           if (subEl) subEl.textContent = `"${qRaw}" 검색 결과`;
           if (backBtn) { backBtn.classList.add('hidden'); backBtn.classList.remove('inline-flex'); }
           const curVal = isDripper
             ? (document.getElementById('recDripper')?.value || '')
-            : (document.getElementById('recGrind')?.value || '');
+            : (isFilter ? (document.getElementById('recFilter')?.value || '') : (document.getElementById('recGrind')?.value || ''));
           const matches = [];
           Object.entries(brands).forEach(([brandLabel, models]) => {
             models.forEach(m => {
@@ -6283,7 +7011,7 @@ export interface ScaleAdapter {
           });
           listEl.innerHTML = matches.length ? matches.map(({ brandLabel, m }) => {
             const isActive = curVal.includes(m);
-            const guide = !isDripper ? getGrinderGuide(m) : null;
+            const guide = !isSimple ? getGrinderGuide(m) : null;
             return `
               <button type="button" onclick="gearPickerState.selectedBrand='${brandLabel.replace(/'/g, "\\'")}'; selectGearPickerProduct('${m.replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border ${isActive ? 'border-ink' : 'border-borderline'} px-4 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
                 <div class="min-w-0">
@@ -6292,17 +7020,17 @@ export interface ScaleAdapter {
                 </div>
                 ${isActive
                   ? '<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-ink text-[color:var(--c-btn-ink)]">선택됨</span>'
-                  : (isDripper ? '<i data-lucide="check" class="w-4 h-4 text-muted/40 shrink-0"></i>' : '<i data-lucide="chevron-right" class="w-4 h-4 text-muted shrink-0"></i>')}
+                  : (isSimple ? '<i data-lucide="check" class="w-4 h-4 text-muted/40 shrink-0"></i>' : '<i data-lucide="chevron-right" class="w-4 h-4 text-muted shrink-0"></i>')}
               </button>
             `;
           }).join('') : `<div class="py-8 text-center text-xs text-muted">검색 결과가 없습니다. 오른쪽 직접 적용으로 입력할 수 있습니다.</div>`;
         } else {
           // Step 1: Brand folders
-          if (titleEl) titleEl.textContent = isDripper ? '드리퍼 선택' : '그라인더 선택';
+          if (titleEl) titleEl.textContent = isDripper ? '드리퍼 선택' : (isFilter ? '필터 선택' : '그라인더 선택');
           if (subEl) subEl.textContent = '브랜드 폴더를 눌러 제품을 고르세요';
           if (backBtn) { backBtn.classList.add('hidden'); backBtn.classList.remove('inline-flex'); }
           listEl.innerHTML = Object.entries(brands).map(([brandLabel, models]) => {
-            const sampleNote = !isDripper && models[0] ? getGrinderGuide(models[0]).hint.split(' · ')[0] : '';
+            const sampleNote = !isSimple && models[0] ? getGrinderGuide(models[0]).hint.split(' · ')[0] : '';
             return `
               <button type="button" onclick="selectGearPickerBrand('${brandLabel.replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border border-borderline px-3.5 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -6324,7 +7052,7 @@ export interface ScaleAdapter {
         const b = gearPickerState.selectedBrand;
         const models = (brands[b] || []).filter(m => !q || m.toLowerCase().includes(q) || b.toLowerCase().includes(q));
         if (titleEl) titleEl.textContent = b;
-        if (subEl) subEl.textContent = isDripper ? '드리퍼 제품을 선택하세요' : '그라인더를 선택해 클릭수를 조절하세요';
+        if (subEl) subEl.textContent = isDripper ? '드리퍼 제품을 선택하세요' : (isFilter ? '필터 제품을 선택하세요' : '그라인더를 선택해 클릭수를 조절하세요');
         if (backBtn) {
           backBtn.classList.remove('hidden');
           backBtn.classList.add('inline-flex');
@@ -6333,10 +7061,10 @@ export interface ScaleAdapter {
         }
         const curVal = isDripper
           ? (document.getElementById('recDripper')?.value || '')
-          : (document.getElementById('recGrind')?.value || '');
+          : (isFilter ? (document.getElementById('recFilter')?.value || '') : (document.getElementById('recGrind')?.value || ''));
         listEl.innerHTML = models.length ? models.map(m => {
           const isActive = curVal.includes(m);
-          const guide = !isDripper ? getGrinderGuide(m) : null;
+          const guide = !isSimple ? getGrinderGuide(m) : null;
           return `
             <button type="button" onclick="selectGearPickerProduct('${m.replace(/'/g, "\\'")}')" class="w-full flex items-center justify-between gap-2 rounded-2xl bg-bg border ${isActive ? 'border-ink' : 'border-borderline'} px-4 py-3 text-left hover:border-ink/45 active:scale-[0.99] transition">
               <div class="min-w-0">
@@ -6345,7 +7073,7 @@ export interface ScaleAdapter {
               </div>
               ${isActive
                 ? '<span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-ink text-[color:var(--c-btn-ink)]">선택됨</span>'
-                : (isDripper ? '<i data-lucide="check" class="w-4 h-4 text-muted/40 shrink-0"></i>' : '<i data-lucide="chevron-right" class="w-4 h-4 text-muted shrink-0"></i>')}
+                : (isSimple ? '<i data-lucide="check" class="w-4 h-4 text-muted/40 shrink-0"></i>' : '<i data-lucide="chevron-right" class="w-4 h-4 text-muted shrink-0"></i>')}
             </button>
           `;
         }).join('') : `<div class="py-8 text-center text-xs text-muted">일치하는 모델이 없습니다.</div>`;
